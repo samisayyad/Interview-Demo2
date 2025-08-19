@@ -43,7 +43,6 @@ class Navbar {
                             Dashboard
                         </a>
                         <a href="/practice" class="nav-link ${currentPage.startsWith('/practice') ? 'active' : ''}">
-                            <i class="fas fa-brain"></i>
                             Practice
                         </a>
                     </div>
@@ -53,10 +52,6 @@ class Navbar {
                             <button class="user-menu-trigger" id="userMenuBtn">
                                 <div class="user-avatar">
                                     <span class="user-initials">${this.getUserInitials()}</span>
-                                </div>
-                                <div class="user-info">
-                                    <span class="user-name">${this.currentUser.firstName} ${this.currentUser.lastName}</span>
-                                    <span class="user-email">${this.currentUser.email}</span>
                                 </div>
                                 <i class="fas fa-chevron-down"></i>
                             </button>
