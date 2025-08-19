@@ -778,9 +778,9 @@ body {
 /* Dynamic Header Styles */
 .dashboard-header,
 .practice-header {
-    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-    border-bottom: 1px solid var(--border-color);
-    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+    background: linear-gradient(135deg, #ffffff 0%, #fefefe 50%, #ffffff 100%);
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.05);
     padding: var(--spacing-lg) 0;
     position: sticky;
     top: 0;
@@ -791,7 +791,8 @@ body {
 
 .dashboard-header:hover,
 .practice-header:hover {
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08);
+    background: linear-gradient(135deg, #ffffff 0%, #f9fafb 50%, #ffffff 100%);
 }
 
 .header-content {
