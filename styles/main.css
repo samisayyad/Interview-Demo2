@@ -864,7 +864,7 @@ body {
     gap: var(--spacing-sm);
     padding: var(--spacing-md) var(--spacing-lg);
     border-radius: var(--radius-lg);
-    color: #374151;
+    color: #ffffff;
     text-decoration: none;
     transition: all 0.3s ease;
     font-size: var(--font-size-sm);
@@ -935,13 +935,13 @@ body {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
-    background: rgba(255, 255, 255, 0.95);
-    border: 2px solid rgba(79, 70, 229, 0.3);
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
     cursor: pointer;
     padding: var(--spacing-sm) var(--spacing-md);
     border-radius: var(--radius-lg);
     transition: var(--transition-base);
-    color: var(--text-primary);
+    color: #ffffff;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -950,9 +950,9 @@ body {
 }
 
 .user-menu-trigger:hover {
-    border-color: var(--primary-color);
-    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.3);
-    background: rgba(255, 255, 255, 1);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.3);
     transform: translateY(-1px);
 }
 
@@ -996,13 +996,13 @@ body {
 
 .user-name {
     font-weight: var(--font-weight-bold);
-    color: #374151;
+    color: #ffffff;
     font-size: var(--font-size-sm);
 }
 
 .user-email {
     font-size: var(--font-size-xs);
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.8);
 }
 
 .user-dropdown {
@@ -1046,11 +1046,12 @@ body {
     font-size: var(--font-size-base);
     font-weight: var(--font-weight-semibold);
     margin-bottom: var(--spacing-xs);
+    color: #ffffff;
 }
 
 .user-details .user-email {
     font-size: var(--font-size-sm);
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .dropdown-divider {
