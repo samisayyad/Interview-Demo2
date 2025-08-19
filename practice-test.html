@@ -22,24 +22,12 @@
                     <h1 class="brand-name">AI Interview Assistant</h1>
                 </div>
                 
-                <nav class="practice-nav">
-                    <div class="nav-links">
-                        <a href="/dashboard" class="nav-link">
-                            <i class="fas fa-home"></i>
-                            Dashboard
-                        </a>
-                        <a href="/practice" class="nav-link">
-                            <i class="fas fa-list"></i>
-                            All Domains
-                        </a>
+                <div class="test-progress">
+                    <span id="questionCounter">Question 1 of 10</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
                     </div>
-                    <div class="test-progress">
-                        <span id="questionCounter">Question 1 of 10</span>
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="progressFill"></div>
-                        </div>
-                    </div>
-                </nav>
+                </div>
             </div>
         </header>
 
@@ -135,6 +123,7 @@
         // Get domain from URL
         const domain = window.location.pathname.split('/').pop();
     </script>
+    <script src="/scripts/navbar.js"></script>
     <script src="/scripts/practice-test.js"></script>
 </body>
 </html>

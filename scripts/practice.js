@@ -1,4 +1,3 @@
-
 // Practice Domains Manager
 class PracticeManager {
     constructor() {
@@ -37,9 +36,6 @@ class PracticeManager {
         domainsGrid.innerHTML = this.domains.map(domain => `
             <div class="domain-card" onclick="this.startPractice('${domain.id}')">
                 <div class="domain-header">
-                    <div class="domain-icon">
-                        <i class="${domain.icon}"></i>
-                    </div>
                     <h3 class="domain-title">${domain.name}</h3>
                 </div>
                 <p class="domain-description">${domain.description}</p>
