@@ -861,11 +861,11 @@ body {
     gap: var(--spacing-sm);
     padding: var(--spacing-md) var(--spacing-lg);
     border-radius: var(--radius-lg);
-    color: var(--text-secondary);
+    color: var(--text-primary);
     text-decoration: none;
     transition: all 0.3s ease;
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     position: relative;
     overflow: hidden;
 }
@@ -940,7 +940,7 @@ body {
     transition: var(--transition-base);
     color: var(--text-primary);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     box-shadow: var(--shadow-sm);
     min-width: 200px;
 }
@@ -989,7 +989,7 @@ body {
 }
 
 .user-name {
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     color: var(--text-primary);
     font-size: var(--font-size-sm);
 }
@@ -1060,7 +1060,7 @@ body {
     color: var(--text-primary);
     text-decoration: none;
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-semibold);
     transition: all 0.2s ease;
     border: none;
     background: none;
