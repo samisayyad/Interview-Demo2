@@ -32,7 +32,6 @@ class Navbar {
         header.innerHTML = `
             <div class="header-content">
                 <div class="logo-container">
-                    <img src="/assets/logo.svg" alt="AI Interview Assistant" class="logo">
                     <h1 class="brand-name">AI Interview Assistant</h1>
                 </div>
                 
