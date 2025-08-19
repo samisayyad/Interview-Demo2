@@ -862,7 +862,7 @@ body {
     gap: var(--spacing-sm);
     padding: var(--spacing-md) var(--spacing-lg);
     border-radius: var(--radius-lg);
-    color: #1f2937;
+    color: #fefefe;
     text-decoration: none;
     transition: all 0.3s ease;
     font-size: var(--font-size-sm);
@@ -991,7 +991,7 @@ body {
 
 .user-name {
     font-weight: var(--font-weight-bold);
-    color: #111827;
+    color: #fefefe;
     font-size: var(--font-size-sm);
 }
 
@@ -1058,7 +1058,7 @@ body {
     align-items: center;
     gap: var(--spacing-md);
     padding: var(--spacing-md) var(--spacing-xl);
-    color: #111827;
+    color: #fefefe;
     text-decoration: none;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-bold);
