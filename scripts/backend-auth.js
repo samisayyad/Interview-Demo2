@@ -1,38 +1,53 @@
+
 // Simple Authentication Handler
 class AuthManager {
     constructor() {
+        this.isInitialized = false;
+        this.init();
+    }
+
+    init() {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.setup());
+        } else {
+            this.setup();
+        }
+    }
+
+    setup() {
+        if (this.isInitialized) return;
+        this.isInitialized = true;
+        
         this.setupForms();
         this.setupPasswordToggles();
+        console.log('Auth manager initialized');
     }
 
     // Setup form submission handlers
     setupForms() {
-        // Wait for DOM to be ready
-        document.addEventListener('DOMContentLoaded', () => {
-            const loginForm = document.getElementById('loginForm');
-            const signupForm = document.getElementById('signupForm');
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
 
-            if (loginForm) {
-                loginForm.addEventListener('submit', (e) => this.handleLogin(e));
-            }
+        if (loginForm) {
+            loginForm.addEventListener('submit', (e) => this.handleLogin(e));
+            console.log('Login form event listener attached');
+        }
 
-            if (signupForm) {
-                signupForm.addEventListener('submit', (e) => this.handleSignup(e));
-            }
-        });
+        if (signupForm) {
+            signupForm.addEventListener('submit', (e) => this.handleSignup(e));
+            console.log('Signup form event listener attached');
+        }
     }
 
     // Setup password visibility toggle buttons
     setupPasswordToggles() {
-        const toggleButtons = document.querySelectorAll('.password-toggle');
-
-        toggleButtons.forEach(button => {
-            button.addEventListener('click', (e) => {
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.password-toggle')) {
                 e.preventDefault();
+                const button = e.target.closest('.password-toggle');
                 const input = button.parentElement.querySelector('.form-input');
                 const icon = button.querySelector('i');
 
-                // Toggle between password and text type
                 if (input.type === 'password') {
                     input.type = 'text';
                     icon.classList.remove('fa-eye');
@@ -42,7 +57,7 @@ class AuthManager {
                     icon.classList.remove('fa-eye-slash');
                     icon.classList.add('fa-eye');
                 }
-            });
+            }
         });
     }
 
@@ -58,6 +73,8 @@ class AuthManager {
         const email = form.querySelector('#email').value.trim();
         const password = form.querySelector('#password').value;
         const remember = form.querySelector('#remember') ? form.querySelector('#remember').checked : false;
+
+        console.log('Login attempt:', { email, hasPassword: !!password, remember });
 
         // Basic validation
         if (!email || !password) {
@@ -86,6 +103,7 @@ class AuthManager {
             });
 
             const data = await response.json();
+            console.log('Login response:', data);
 
             if (data.success) {
                 this.showMessage('Login successful! Redirecting...', 'success');
@@ -94,7 +112,7 @@ class AuthManager {
                     window.location.href = '/dashboard';
                 }, 1000);
             } else {
-                this.showMessage(data.message, 'error');
+                this.showMessage(data.message || 'Login failed', 'error');
             }
         } catch (error) {
             console.error('Login error:', error);
@@ -117,6 +135,8 @@ class AuthManager {
         const lastName = form.querySelector('#lastName').value.trim();
         const email = form.querySelector('#email').value.trim();
         const password = form.querySelector('#password').value;
+
+        console.log('Signup attempt:', { firstName, lastName, email, hasPassword: !!password });
 
         // Basic validation
         if (!firstName || !lastName || !email || !password) {
@@ -151,6 +171,7 @@ class AuthManager {
             });
 
             const data = await response.json();
+            console.log('Signup response:', data);
 
             if (data.success) {
                 this.showMessage('Account created successfully! Redirecting to login...', 'success');
@@ -159,7 +180,7 @@ class AuthManager {
                     window.location.href = '/login';
                 }, 1500);
             } else {
-                this.showMessage(data.message, 'error');
+                this.showMessage(data.message || 'Signup failed', 'error');
             }
         } catch (error) {
             console.error('Signup error:', error);
@@ -175,55 +196,71 @@ class AuthManager {
         const btnLoader = button.querySelector('.btn-loader');
 
         if (isLoading) {
-            btnText.style.display = 'none';
-            btnLoader.style.display = 'flex';
+            if (btnText) btnText.style.display = 'none';
+            if (btnLoader) btnLoader.style.display = 'flex';
             button.disabled = true;
         } else {
-            btnText.style.display = 'block';
-            btnLoader.style.display = 'none';
+            if (btnText) btnText.style.display = 'block';
+            if (btnLoader) btnLoader.style.display = 'none';
             button.disabled = false;
         }
     }
 
     // Show message to user
     showMessage(message, type) {
-        // Find or create message element
-        let messageElement = document.getElementById('authMessage');
-
-        if (!messageElement) {
-            messageElement = document.createElement('div');
-            messageElement.id = 'authMessage';
-            messageElement.className = 'auth-message';
-
-            const form = document.querySelector('.form');
-            form.insertBefore(messageElement, form.firstChild);
+        // Remove existing message
+        const existingMessage = document.getElementById('authMessage');
+        if (existingMessage) {
+            existingMessage.remove();
         }
 
-        // Set message content and style
-        messageElement.textContent = message;
+        // Create new message element
+        const messageElement = document.createElement('div');
+        messageElement.id = 'authMessage';
         messageElement.className = `auth-message ${type}`;
-        messageElement.style.display = 'block';
+        messageElement.textContent = message;
+        messageElement.style.cssText = `
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            display: block;
+            ${type === 'error' ? 'background-color: #fee2e2; color: #dc2626; border: 1px solid #fecaca;' : ''}
+            ${type === 'success' ? 'background-color: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0;' : ''}
+        `;
+
+        const form = document.querySelector('.form');
+        if (form) {
+            form.insertBefore(messageElement, form.firstChild);
+        }
 
         // Auto-hide success messages after 3 seconds
         if (type === 'success') {
             setTimeout(() => {
-                messageElement.style.display = 'none';
+                if (messageElement.parentNode) {
+                    messageElement.remove();
+                }
             }, 3000);
         }
     }
 }
 
 // Initialize authentication when page loads
-function initializeAuth(formType) {
-    window.authManager = new AuthManager();
-    console.log(`Authentication initialized for ${formType} form`);
-}
-
-// Make function available globally
-window.initializeBackendAuth = initializeAuth;
-
-// Auto-initialize when script loads
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Initializing authentication...');
-    window.authManager = new AuthManager();
+    if (!window.authManager) {
+        window.authManager = new AuthManager();
+    }
 });
+
+// Fallback initialization
+if (document.readyState !== 'loading') {
+    console.log('Document already loaded, initializing auth...');
+    if (!window.authManager) {
+        window.authManager = new AuthManager();
+    }
+}
+
+// Export for global access
+window.AuthManager = AuthManager;
