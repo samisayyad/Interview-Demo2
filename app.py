@@ -424,7 +424,7 @@ def generate_ai_questions():
             }), 400
         
         # Generate MCQ questions using Groq API
-        prompt = f"""Generate 5 multiple-choice interview questions on {domain} for computer science students. 
+        prompt = f"""Generate 10 multiple-choice interview questions on {domain} for computer science students. 
 
 Format each question EXACTLY as follows:
 Q1: [Question text here]
@@ -453,7 +453,7 @@ Make them practical and varying in difficulty from basic to advanced. Ensure eac
                     "content": prompt
                 }
             ],
-            "max_tokens": 2000,
+            "max_tokens": 4000,
             "temperature": 0.7
         }
         
@@ -511,8 +511,8 @@ Make them practical and varying in difficulty from basic to advanced. Ensure eac
                 'correct': correct_answer
             })
         
-        # Ensure we have exactly 5 questions
-        questions = questions[:5]
+        # Ensure we have exactly 10 questions
+        questions = questions[:10]
         
         if len(questions) == 0:
             raise Exception("Failed to parse MCQ questions from response")

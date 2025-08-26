@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,20 +11,59 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="/styles/main.css">
     <style>
-        /* MCQ Specific Styles */
-        .mcq-question-item {
+        /* Quiz Slide Specific Styles */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
             background: var(--bg-primary);
-            border: 1px solid var(--border-color);
             border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-            margin-bottom: var(--spacing-lg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
         }
 
-        .mcq-header {
+        .quiz-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: var(--spacing-xl);
+            text-align: center;
+        }
+
+        .quiz-progress {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: var(--radius-full);
+            height: 8px;
+            margin: var(--spacing-md) 0;
+            overflow: hidden;
+        }
+
+        .quiz-progress-bar {
+            background: white;
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: var(--radius-full);
+        }
+
+        .question-slide {
+            display: none;
+            padding: var(--spacing-xl);
+            min-height: 500px;
+        }
+
+        .question-slide.active {
+            display: block;
+            animation: slideIn 0.3s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .question-header {
             display: flex;
-            justify-content: space-between;
+            justify-content: between;
             align-items: center;
-            margin-bottom: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
         }
 
         .question-number {
@@ -35,137 +75,225 @@
             font-size: var(--font-size-sm);
         }
 
-        .show-answer-btn {
-            background: var(--secondary-color);
-            color: white;
-            border: none;
-            padding: var(--spacing-sm) var(--spacing-md);
-            border-radius: var(--radius-md);
-            cursor: pointer;
-            transition: var(--transition-base);
-            font-size: var(--font-size-sm);
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-xs);
-        }
-
-        .show-answer-btn:hover:not(:disabled) {
-            background: var(--secondary-dark);
-            transform: translateY(-1px);
-        }
-
         .question-text {
-            font-size: var(--font-size-lg);
+            font-size: var(--font-size-xl);
             font-weight: 500;
             color: var(--text-primary);
-            margin-bottom: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
             line-height: 1.6;
         }
 
-        .mcq-options {
+        .options-container {
             display: flex;
             flex-direction: column;
             gap: var(--spacing-md);
+            margin-bottom: var(--spacing-xl);
         }
 
-        .mcq-option {
+        .option-item {
             background: var(--bg-secondary);
             border: 2px solid var(--border-color);
             border-radius: var(--radius-md);
-            padding: var(--spacing-md);
+            padding: var(--spacing-lg);
             cursor: pointer;
             transition: var(--transition-base);
             display: flex;
             align-items: center;
+            gap: var(--spacing-md);
         }
 
-        .mcq-option:hover {
+        .option-item:hover {
             border-color: var(--primary-color);
             background: var(--bg-primary);
+            transform: translateY(-2px);
         }
 
-        .mcq-option.selected {
+        .option-item.selected {
             border-color: var(--primary-color);
             background: rgba(79, 70, 229, 0.1);
-        }
-
-        .mcq-option.correct-answer {
-            border-color: var(--success-color) !important;
-            background: rgba(34, 197, 94, 0.1) !important;
-        }
-
-        .mcq-option.user-correct {
-            border-color: var(--success-color) !important;
-            background: rgba(34, 197, 94, 0.2) !important;
-        }
-
-        .mcq-option.user-incorrect {
-            border-color: var(--error-color) !important;
-            background: rgba(239, 68, 68, 0.1) !important;
-        }
-
-        .mcq-option input[type="radio"] {
-            display: none;
-        }
-
-        .option-label {
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-md);
-            cursor: pointer;
-            width: 100%;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
         }
 
         .option-letter {
             background: var(--primary-color);
             color: white;
-            width: 28px;
-            height: 28px;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 600;
-            font-size: var(--font-size-sm);
+            font-size: var(--font-size-md);
             flex-shrink: 0;
         }
 
         .option-text {
-            font-size: var(--font-size-md);
+            font-size: var(--font-size-lg);
             color: var(--text-primary);
             line-height: 1.4;
         }
 
-        .answer-feedback {
-            margin-top: var(--spacing-lg);
-            padding: var(--spacing-md);
-            background: rgba(34, 197, 94, 0.1);
-            border: 1px solid var(--success-color);
+        .quiz-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-lg) var(--spacing-xl);
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-nav {
+            padding: var(--spacing-md) var(--spacing-lg);
+            border: none;
             border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-base);
             display: flex;
             align-items: center;
             gap: var(--spacing-sm);
-            color: var(--success-color);
         }
 
-        .answer-feedback i {
-            font-size: var(--font-size-lg);
+        .btn-prev {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
         }
 
-        .correct-answer {
+        .btn-prev:hover:not(:disabled) {
+            background: var(--bg-secondary);
+            transform: translateY(-1px);
+        }
+
+        .btn-next, .btn-submit {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-next:hover:not(:disabled), .btn-submit:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Results Screen */
+        .results-container {
+            display: none;
+            text-align: center;
+            padding: var(--spacing-xl);
+            min-height: 500px;
+        }
+
+        .results-container.active {
+            display: block;
+            animation: slideIn 0.3s ease-in-out;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto var(--spacing-xl);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-size-3xl);
+            font-weight: 700;
+            color: white;
+        }
+
+        .score-excellent { background: linear-gradient(135deg, #10b981, #059669); }
+        .score-good { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .score-average { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .score-poor { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+        .results-details {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin: var(--spacing-xl) 0;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-md) 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
             font-weight: 500;
+            color: var(--text-secondary);
         }
 
-        /* Responsive adjustments */
+        .result-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .restart-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: var(--spacing-md) var(--spacing-xl);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-base);
+            margin-top: var(--spacing-xl);
+        }
+
+        .restart-btn:hover {
+            background: var(--secondary-dark);
+            transform: translateY(-1px);
+        }
+
+        /* Generator Section */
+        .generator-section {
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .generator-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+        }
+
+        /* Responsive */
         @media (max-width: 768px) {
-            .mcq-header {
-                flex-direction: column;
-                gap: var(--spacing-sm);
-                align-items: stretch;
+            .quiz-container {
+                margin: var(--spacing-md);
             }
             
-            .show-answer-btn {
-                justify-content: center;
+            .question-slide, .results-container {
+                padding: var(--spacing-lg);
+                min-height: 400px;
+            }
+
+            .quiz-controls {
+                padding: var(--spacing-md);
+            }
+
+            .btn-nav {
+                padding: var(--spacing-sm) var(--spacing-md);
+                font-size: var(--font-size-sm);
+            }
+
+            .score-circle {
+                width: 120px;
+                height: 120px;
+                font-size: var(--font-size-2xl);
             }
         }
     </style>
@@ -231,7 +359,7 @@
             </section>
 
             <!-- Generator Section -->
-            <section class="generator-section">
+            <section class="generator-section" id="generatorSection">
                 <div class="generator-card">
                     <div class="card-header">
                         <h2 class="card-title">
@@ -268,31 +396,76 @@
                 </div>
             </section>
 
-            <!-- Questions Display Section -->
-            <section class="questions-section" id="questionsSection" style="display: none;">
-                <div class="questions-card">
-                    <div class="card-header">
-                        <h2 class="card-title">
-                            <i class="fas fa-list-ol"></i>
-                            Generated Questions
-                        </h2>
-                        <p class="card-description" id="domainInfo">
-                            AI-generated interview questions for your selected domain.
-                        </p>
+            <!-- Quiz Section -->
+            <section class="quiz-section" id="quizSection" style="display: none;">
+                <div class="quiz-container">
+                    <!-- Quiz Header -->
+                    <div class="quiz-header">
+                        <h2 id="quizTitle">AI Interview Quiz</h2>
+                        <p id="quizDescription">Answer all questions to complete the assessment</p>
+                        <div class="quiz-progress">
+                            <div class="quiz-progress-bar" id="progressBar"></div>
+                        </div>
+                        <div id="progressText">Question 1 of 10</div>
                     </div>
 
-                    <div class="questions-list" id="questionsList">
+                    <!-- Question Slides -->
+                    <div id="questionSlides">
                         <!-- Questions will be dynamically inserted here -->
                     </div>
 
-                    <div class="questions-actions">
-                        <button id="regenerateBtn" class="btn btn-secondary">
+                    <!-- Results Screen -->
+                    <div class="results-container" id="resultsContainer">
+                        <h2>Quiz Complete!</h2>
+                        <div class="score-circle" id="scoreCircle">
+                            <span id="scorePercentage">0%</span>
+                        </div>
+                        <h3 id="scoreMessage">Great job!</h3>
+                        
+                        <div class="results-details">
+                            <div class="result-item">
+                                <span class="result-label">Correct Answers:</span>
+                                <span class="result-value" id="correctCount">0</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Total Questions:</span>
+                                <span class="result-value" id="totalCount">10</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Accuracy:</span>
+                                <span class="result-value" id="accuracyPercentage">0%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Domain:</span>
+                                <span class="result-value" id="resultDomain">-</span>
+                            </div>
+                        </div>
+                        
+                        <button class="restart-btn" onclick="restartQuiz()">
                             <i class="fas fa-redo"></i>
                             Generate New Questions
                         </button>
-                        <button id="exportBtn" class="btn btn-outline">
-                            <i class="fas fa-download"></i>
-                            Export Questions
+                    </div>
+
+                    <!-- Quiz Controls -->
+                    <div class="quiz-controls" id="quizControls">
+                        <button class="btn-nav btn-prev" id="prevBtn" onclick="previousQuestion()" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                            Previous
+                        </button>
+                        
+                        <div id="questionInfo">
+                            Question <span id="currentQuestionNum">1</span> of <span id="totalQuestions">10</span>
+                        </div>
+                        
+                        <button class="btn-nav btn-next" id="nextBtn" onclick="nextQuestion()" disabled>
+                            Next
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                        
+                        <button class="btn-nav btn-submit" id="submitBtn" onclick="submitQuiz()" style="display: none;" disabled>
+                            Submit Quiz
+                            <i class="fas fa-check"></i>
                         </button>
                     </div>
                 </div>
@@ -309,8 +482,9 @@
                         <ul>
                             <li>Select a technical domain from the dropdown</li>
                             <li>Click "Generate Questions" to create 10 AI-powered questions</li>
-                            <li>Review questions and use them for interview preparation</li>
-                            <li>Generate new questions anytime for variety in practice</li>
+                            <li>Answer each question by selecting your choice</li>
+                            <li>Navigate using Previous/Next buttons</li>
+                            <li>Submit your answers to see your final score</li>
                         </ul>
                     </div>
                 </div>
@@ -320,43 +494,40 @@
 
     <script src="/scripts/dashboard.js"></script>
     <script>
-        // AI Questions Page JavaScript
-        class AIQuestionsManager {
+        // Quiz Management System
+        class AIQuizManager {
             constructor() {
-                this.domainSelect = document.getElementById('domainSelect');
-                this.generateBtn = document.getElementById('generateBtn');
-                this.regenerateBtn = document.getElementById('regenerateBtn');
-                this.exportBtn = document.getElementById('exportBtn');
-                this.questionsSection = document.getElementById('questionsSection');
-                this.questionsList = document.getElementById('questionsList');
-                this.domainInfo = document.getElementById('domainInfo');
+                this.questions = [];
+                this.currentQuestionIndex = 0;
+                this.userAnswers = [];
+                this.selectedDomain = '';
                 
-                this.init();
-            }
-
-            init() {
+                this.initializeElements();
                 this.setupEventListeners();
             }
 
+            initializeElements() {
+                this.domainSelect = document.getElementById('domainSelect');
+                this.generateBtn = document.getElementById('generateBtn');
+                this.generatorSection = document.getElementById('generatorSection');
+                this.quizSection = document.getElementById('quizSection');
+                this.questionSlides = document.getElementById('questionSlides');
+                this.resultsContainer = document.getElementById('resultsContainer');
+                this.quizControls = document.getElementById('quizControls');
+                this.progressBar = document.getElementById('progressBar');
+                this.progressText = document.getElementById('progressText');
+                this.prevBtn = document.getElementById('prevBtn');
+                this.nextBtn = document.getElementById('nextBtn');
+                this.submitBtn = document.getElementById('submitBtn');
+            }
+
             setupEventListeners() {
-                // Enable generate button when domain is selected
                 this.domainSelect.addEventListener('change', () => {
                     this.generateBtn.disabled = !this.domainSelect.value;
                 });
 
-                // Generate button click
                 this.generateBtn.addEventListener('click', () => {
                     this.generateQuestions();
-                });
-
-                // Regenerate button click
-                this.regenerateBtn.addEventListener('click', () => {
-                    this.generateQuestions();
-                });
-
-                // Export button click
-                this.exportBtn.addEventListener('click', () => {
-                    this.exportQuestions();
                 });
             }
 
@@ -369,16 +540,16 @@
                 try {
                     const response = await fetch('/ai_questions', {
                         method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ domain: domain })
                     });
 
                     const data = await response.json();
 
                     if (data.success) {
-                        this.displayQuestions(data.questions, data.domain);
+                        this.questions = data.questions;
+                        this.selectedDomain = data.domain;
+                        this.startQuiz();
                         this.showNotification('Questions generated successfully!', 'success');
                     } else {
                         this.showNotification(data.message, 'error');
@@ -391,117 +562,174 @@
                 }
             }
 
-            displayQuestions(questions, domain) {
-                // Update domain info
-                this.domainInfo.textContent = `AI-generated interview questions for ${domain}`;
+            startQuiz() {
+                this.currentQuestionIndex = 0;
+                this.userAnswers = new Array(this.questions.length).fill(null);
+                
+                // Hide generator, show quiz
+                this.generatorSection.style.display = 'none';
+                this.quizSection.style.display = 'block';
+                this.resultsContainer.classList.remove('active');
+                this.quizControls.style.display = 'flex';
 
-                // Clear previous questions
-                this.questionsList.innerHTML = '';
+                // Update quiz header
+                document.getElementById('quizTitle').textContent = `${this.selectedDomain} Interview Quiz`;
+                document.getElementById('totalQuestions').textContent = this.questions.length;
 
-                // Add MCQ questions
-                questions.forEach((questionData, index) => {
-                    const questionElement = document.createElement('div');
-                    questionElement.className = 'mcq-question-item';
-                    
-                    const optionsHTML = questionData.options.map((option, optionIndex) => `
-                        <div class="mcq-option" onclick="this.selectOption(${index}, ${optionIndex})">
-                            <input type="radio" name="question_${index}" value="${optionIndex}" id="q${index}_option${optionIndex}">
-                            <label for="q${index}_option${optionIndex}" class="option-label">
-                                <span class="option-letter">${String.fromCharCode(65 + optionIndex)}</span>
-                                <span class="option-text">${option}</span>
-                            </label>
-                        </div>
-                    `).join('');
-                    
-                    questionElement.innerHTML = `
-                        <div class="mcq-header">
-                            <div class="question-number">Question ${index + 1}</div>
-                            <button class="show-answer-btn" onclick="this.showAnswer(${index}, ${questionData.correct})" data-question="${index}">
-                                <i class="fas fa-eye"></i>
-                                Show Answer
-                            </button>
-                        </div>
-                        <div class="question-text">${questionData.question}</div>
-                        <div class="mcq-options" data-question="${index}">
-                            ${optionsHTML}
-                        </div>
-                        <div class="answer-feedback" id="feedback_${index}" style="display: none;">
-                            <i class="fas fa-check-circle"></i>
-                            <span class="correct-answer">Correct answer: ${String.fromCharCode(65 + questionData.correct)}) ${questionData.options[questionData.correct]}</span>
-                        </div>
-                    `;
-                    this.questionsList.appendChild(questionElement);
-                });
-
-                // Add event listeners for options and show answer buttons
-                this.setupMCQEventListeners();
-
-                // Show questions section
-                this.questionsSection.style.display = 'block';
-                this.questionsSection.scrollIntoView({ behavior: 'smooth' });
+                this.renderQuestions();
+                this.showQuestion(0);
+                this.updateProgress();
             }
 
-            setupMCQEventListeners() {
-                // Add click handlers for MCQ options
-                document.querySelectorAll('.mcq-option').forEach(option => {
-                    option.addEventListener('click', (e) => {
-                        const questionIndex = e.currentTarget.closest('.mcq-options').getAttribute('data-question');
-                        const optionIndex = e.currentTarget.querySelector('input').value;
-                        this.selectOption(questionIndex, optionIndex);
-                    });
+            renderQuestions() {
+                this.questionSlides.innerHTML = '';
+
+                this.questions.forEach((question, index) => {
+                    const slideDiv = document.createElement('div');
+                    slideDiv.className = 'question-slide';
+                    slideDiv.id = `question-${index}`;
+
+                    const optionsHTML = question.options.map((option, optionIndex) => `
+                        <div class="option-item" onclick="selectOption(${index}, ${optionIndex})">
+                            <div class="option-letter">${String.fromCharCode(65 + optionIndex)}</div>
+                            <div class="option-text">${option}</div>
+                        </div>
+                    `).join('');
+
+                    slideDiv.innerHTML = `
+                        <div class="question-header">
+                            <div class="question-number">Question ${index + 1}</div>
+                        </div>
+                        <div class="question-text">${question.question}</div>
+                        <div class="options-container" data-question="${index}">
+                            ${optionsHTML}
+                        </div>
+                    `;
+
+                    this.questionSlides.appendChild(slideDiv);
+                });
+            }
+
+            showQuestion(index) {
+                // Hide all slides
+                document.querySelectorAll('.question-slide').forEach(slide => {
+                    slide.classList.remove('active');
                 });
 
-                // Add click handlers for show answer buttons
-                document.querySelectorAll('.show-answer-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        const questionIndex = e.currentTarget.getAttribute('data-question');
-                        const correctAnswer = e.currentTarget.getAttribute('onclick').match(/\d+, (\d+)/)[1];
-                        this.showAnswer(questionIndex, parseInt(correctAnswer));
-                    });
-                });
+                // Show current slide
+                const currentSlide = document.getElementById(`question-${index}`);
+                if (currentSlide) {
+                    currentSlide.classList.add('active');
+                }
+
+                // Update navigation
+                this.updateNavigation();
+                this.updateProgress();
+
+                // Restore user's previous answer if any
+                if (this.userAnswers[index] !== null) {
+                    const optionElements = document.querySelectorAll(`[data-question="${index}"] .option-item`);
+                    optionElements[this.userAnswers[index]].classList.add('selected');
+                }
+            }
+
+            updateNavigation() {
+                const isFirst = this.currentQuestionIndex === 0;
+                const isLast = this.currentQuestionIndex === this.questions.length - 1;
+                const hasAnswer = this.userAnswers[this.currentQuestionIndex] !== null;
+
+                this.prevBtn.disabled = isFirst;
+                
+                if (isLast) {
+                    this.nextBtn.style.display = 'none';
+                    this.submitBtn.style.display = 'inline-flex';
+                    this.submitBtn.disabled = !hasAnswer;
+                } else {
+                    this.nextBtn.style.display = 'inline-flex';
+                    this.submitBtn.style.display = 'none';
+                    this.nextBtn.disabled = !hasAnswer;
+                }
+
+                document.getElementById('currentQuestionNum').textContent = this.currentQuestionIndex + 1;
+            }
+
+            updateProgress() {
+                const progress = ((this.currentQuestionIndex + 1) / this.questions.length) * 100;
+                this.progressBar.style.width = `${progress}%`;
+                this.progressText.textContent = `Question ${this.currentQuestionIndex + 1} of ${this.questions.length}`;
             }
 
             selectOption(questionIndex, optionIndex) {
-                // Clear previous selections for this question
-                const questionOptions = document.querySelectorAll(`input[name="question_${questionIndex}"]`);
-                questionOptions.forEach(option => {
-                    option.closest('.mcq-option').classList.remove('selected');
-                    option.checked = false;
-                });
+                // Clear previous selection
+                const optionElements = document.querySelectorAll(`[data-question="${questionIndex}"] .option-item`);
+                optionElements.forEach(el => el.classList.remove('selected'));
 
-                // Select the clicked option
-                const selectedOption = document.getElementById(`q${questionIndex}_option${optionIndex}`);
-                selectedOption.checked = true;
-                selectedOption.closest('.mcq-option').classList.add('selected');
+                // Select new option
+                optionElements[optionIndex].classList.add('selected');
+                this.userAnswers[questionIndex] = optionIndex;
+
+                // Update navigation
+                this.updateNavigation();
             }
 
-            showAnswer(questionIndex, correctAnswer) {
-                const feedback = document.getElementById(`feedback_${questionIndex}`);
-                const showBtn = document.querySelector(`[data-question="${questionIndex}"]`);
-                
-                // Show feedback
-                feedback.style.display = 'flex';
-                
-                // Update button
-                showBtn.innerHTML = '<i class="fas fa-check"></i> Answer Shown';
-                showBtn.disabled = true;
-                showBtn.style.opacity = '0.6';
-                
-                // Highlight correct answer
-                const correctOption = document.getElementById(`q${questionIndex}_option${correctAnswer}`);
-                const correctOptionDiv = correctOption.closest('.mcq-option');
-                correctOptionDiv.classList.add('correct-answer');
-                
-                // Check if user selected correct answer
-                const selectedOption = document.querySelector(`input[name="question_${questionIndex}"]:checked`);
-                if (selectedOption) {
-                    const selectedIndex = parseInt(selectedOption.value);
-                    if (selectedIndex === correctAnswer) {
-                        selectedOption.closest('.mcq-option').classList.add('user-correct');
-                    } else {
-                        selectedOption.closest('.mcq-option').classList.add('user-incorrect');
-                    }
+            nextQuestion() {
+                if (this.currentQuestionIndex < this.questions.length - 1) {
+                    this.currentQuestionIndex++;
+                    this.showQuestion(this.currentQuestionIndex);
                 }
+            }
+
+            previousQuestion() {
+                if (this.currentQuestionIndex > 0) {
+                    this.currentQuestionIndex--;
+                    this.showQuestion(this.currentQuestionIndex);
+                }
+            }
+
+            submitQuiz() {
+                const correctAnswers = this.userAnswers.filter((answer, index) => 
+                    answer === this.questions[index].correct
+                ).length;
+
+                const totalQuestions = this.questions.length;
+                const percentage = Math.round((correctAnswers / totalQuestions) * 100);
+
+                this.showResults(correctAnswers, totalQuestions, percentage);
+            }
+
+            showResults(correct, total, percentage) {
+                // Hide quiz controls and show results
+                this.quizControls.style.display = 'none';
+                this.resultsContainer.classList.add('active');
+
+                // Update score display
+                document.getElementById('scorePercentage').textContent = `${percentage}%`;
+                document.getElementById('correctCount').textContent = `${correct} / ${total}`;
+                document.getElementById('totalCount').textContent = total;
+                document.getElementById('accuracyPercentage').textContent = `${percentage}%`;
+                document.getElementById('resultDomain').textContent = this.selectedDomain;
+
+                // Set score circle color and message
+                const scoreCircle = document.getElementById('scoreCircle');
+                const scoreMessage = document.getElementById('scoreMessage');
+
+                scoreCircle.className = 'score-circle';
+                if (percentage >= 80) {
+                    scoreCircle.classList.add('score-excellent');
+                    scoreMessage.textContent = 'Excellent! Outstanding performance!';
+                } else if (percentage >= 60) {
+                    scoreCircle.classList.add('score-good');
+                    scoreMessage.textContent = 'Good job! Well done!';
+                } else if (percentage >= 40) {
+                    scoreCircle.classList.add('score-average');
+                    scoreMessage.textContent = 'Not bad! Keep practicing!';
+                } else {
+                    scoreCircle.classList.add('score-poor');
+                    scoreMessage.textContent = 'Keep studying! You can do better!';
+                }
+
+                // Scroll to results
+                this.resultsContainer.scrollIntoView({ behavior: 'smooth' });
             }
 
             setLoadingState(loading) {
@@ -519,37 +747,7 @@
                 }
             }
 
-            exportQuestions() {
-                const questionItems = Array.from(this.questionsList.querySelectorAll('.mcq-question-item'));
-                const questions = questionItems.map((item, i) => {
-                    const questionText = item.querySelector('.question-text').textContent;
-                    const options = Array.from(item.querySelectorAll('.option-text')).map((opt, idx) => 
-                        `${String.fromCharCode(65 + idx)}) ${opt.textContent}`
-                    );
-                    const feedback = item.querySelector('.correct-answer');
-                    const correctAnswer = feedback ? feedback.textContent : '';
-                    
-                    return `${i + 1}. ${questionText}\n${options.join('\n')}\n${correctAnswer}`;
-                });
-                
-                const domain = this.domainSelect.value;
-                const content = `AI Generated MCQ Interview Questions - ${domain}\n\n${questions.join('\n\n')}`;
-                
-                const blob = new Blob([content], { type: 'text/plain' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${domain.replace(/\s+/g, '_')}_mcq_questions.txt`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-
-                this.showNotification('MCQ questions exported successfully!', 'success');
-            }
-
             showNotification(message, type = 'info') {
-                // Create notification element
                 const notification = document.createElement('div');
                 notification.className = `notification notification-${type}`;
                 
@@ -603,7 +801,6 @@
                 
                 document.body.appendChild(notification);
                 
-                // Auto-remove after 5 seconds
                 setTimeout(() => {
                     if (notification && notification.parentNode) {
                         notification.remove();
@@ -612,9 +809,36 @@
             }
         }
 
+        // Global quiz manager instance
+        let quizManager;
+
+        // Global functions for onclick handlers
+        function selectOption(questionIndex, optionIndex) {
+            quizManager.selectOption(questionIndex, optionIndex);
+        }
+
+        function nextQuestion() {
+            quizManager.nextQuestion();
+        }
+
+        function previousQuestion() {
+            quizManager.previousQuestion();
+        }
+
+        function submitQuiz() {
+            quizManager.submitQuiz();
+        }
+
+        function restartQuiz() {
+            quizManager.generatorSection.style.display = 'block';
+            quizManager.quizSection.style.display = 'none';
+            quizManager.domainSelect.value = '';
+            quizManager.generateBtn.disabled = true;
+        }
+
         // Initialize when DOM is loaded
         document.addEventListener('DOMContentLoaded', () => {
-            new AIQuestionsManager();
+            quizManager = new AIQuizManager();
         });
     </script>
 </body>
