@@ -7,16 +7,19 @@ class AuthManager {
 
     // Setup form submission handlers
     setupForms() {
-        const loginForm = document.getElementById('loginForm');
-        const signupForm = document.getElementById('signupForm');
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
 
-        if (loginForm) {
-            loginForm.addEventListener('submit', (e) => this.handleLogin(e));
-        }
+            if (loginForm) {
+                loginForm.addEventListener('submit', (e) => this.handleLogin(e));
+            }
 
-        if (signupForm) {
-            signupForm.addEventListener('submit', (e) => this.handleSignup(e));
-        }
+            if (signupForm) {
+                signupForm.addEventListener('submit', (e) => this.handleSignup(e));
+            }
+        });
     }
 
     // Setup password visibility toggle buttons
@@ -46,19 +49,30 @@ class AuthManager {
     // Handle login form submission
     async handleLogin(e) {
         e.preventDefault();
+        e.stopPropagation();
 
         const form = e.target;
-        const formData = new FormData(form);
         const submitBtn = form.querySelector('button[type="submit"]');
+
+        // Get form values directly
+        const email = form.querySelector('#email').value.trim();
+        const password = form.querySelector('#password').value;
+        const remember = form.querySelector('#remember') ? form.querySelector('#remember').checked : false;
+
+        // Basic validation
+        if (!email || !password) {
+            this.showMessage('Please fill in all fields', 'error');
+            return;
+        }
 
         // Show loading state
         this.showLoading(submitBtn, true);
 
         // Prepare login data
         const loginData = {
-            email: formData.get('email'),
-            password: formData.get('password'),
-            remember: formData.get('remember') === 'on'
+            email: email,
+            password: password,
+            remember: remember
         };
 
         try {
@@ -83,6 +97,7 @@ class AuthManager {
                 this.showMessage(data.message, 'error');
             }
         } catch (error) {
+            console.error('Login error:', error);
             this.showMessage('Network error. Please try again.', 'error');
         } finally {
             this.showLoading(submitBtn, false);
@@ -92,14 +107,25 @@ class AuthManager {
     // Handle signup form submission
     async handleSignup(e) {
         e.preventDefault();
+        e.stopPropagation();
 
         const form = e.target;
-        const formData = new FormData(form);
         const submitBtn = form.querySelector('button[type="submit"]');
 
-        // Check if passwords match
-        if (formData.get('password') !== formData.get('confirmPassword')) {
-            this.showMessage('Passwords do not match', 'error');
+        // Get form values directly
+        const firstName = form.querySelector('#firstName').value.trim();
+        const lastName = form.querySelector('#lastName').value.trim();
+        const email = form.querySelector('#email').value.trim();
+        const password = form.querySelector('#password').value;
+
+        // Basic validation
+        if (!firstName || !lastName || !email || !password) {
+            this.showMessage('Please fill in all fields', 'error');
+            return;
+        }
+
+        if (password.length < 8) {
+            this.showMessage('Password must be at least 8 characters long', 'error');
             return;
         }
 
@@ -108,10 +134,10 @@ class AuthManager {
 
         // Prepare signup data
         const signupData = {
-            firstName: formData.get('firstName'),
-            lastName: formData.get('lastName'),
-            email: formData.get('email'),
-            password: formData.get('password')
+            firstName: firstName,
+            lastName: lastName,
+            email: email,
+            password: password
         };
 
         try {
@@ -136,6 +162,7 @@ class AuthManager {
                 this.showMessage(data.message, 'error');
             }
         } catch (error) {
+            console.error('Signup error:', error);
             this.showMessage('Network error. Please try again.', 'error');
         } finally {
             this.showLoading(submitBtn, false);
@@ -194,3 +221,9 @@ function initializeAuth(formType) {
 
 // Make function available globally
 window.initializeBackendAuth = initializeAuth;
+
+// Auto-initialize when script loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Initializing authentication...');
+    window.authManager = new AuthManager();
+});

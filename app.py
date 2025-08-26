@@ -221,6 +221,14 @@ def signup():
         # Get data from form
         data = request.get_json()
         
+        if not data:
+            return jsonify({
+                'success': False,
+                'message': 'No data provided'
+            }), 400
+        
+        print(f"Signup attempt with data: {data}")  # Debug log
+        
         # Check if all required fields are provided
         required_fields = ['firstName', 'lastName', 'email', 'password']
         for field in required_fields:
@@ -266,12 +274,15 @@ def signup():
             'created_at': datetime.now().isoformat()
         }
         
+        print(f"User created successfully: {email}")  # Debug log
+        
         return jsonify({
             'success': True,
             'message': 'Account created successfully! Please sign in to continue.'
         }), 201
         
     except Exception as e:
+        print(f"Signup error: {e}")  # Debug log
         return jsonify({
             'success': False,
             'message': 'Failed to create account. Please try again.'
@@ -284,9 +295,17 @@ def login():
         # Get data from form
         data = request.get_json()
         
+        if not data:
+            return jsonify({
+                'success': False,
+                'message': 'No data provided'
+            }), 400
+        
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         remember_me = data.get('remember', False)
+        
+        print(f"Login attempt for email: {email}")  # Debug log
         
         # Check if email and password are provided
         if not email or not password:
@@ -297,6 +316,7 @@ def login():
         
         # Check if user exists and password is correct
         if email not in users or users[email]['password'] != hash_password(password):
+            print(f"Login failed for email: {email}")  # Debug log
             return jsonify({
                 'success': False,
                 'message': 'Invalid email or password'
@@ -322,6 +342,8 @@ def login():
         session['session_token'] = session_token
         session.permanent = remember_me
         
+        print(f"Login successful for email: {email}")  # Debug log
+        
         return jsonify({
             'success': True,
             'message': 'Login successful!',
@@ -333,6 +355,7 @@ def login():
         }), 200
         
     except Exception as e:
+        print(f"Login error: {e}")  # Debug log
         return jsonify({
             'success': False,
             'message': 'Login failed. Please try again.'
