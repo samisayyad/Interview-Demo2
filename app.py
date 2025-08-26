@@ -406,7 +406,7 @@ def ai_questions_page():
 
 @app.route('/ai_questions', methods=['POST'])
 def generate_ai_questions():
-    """Generate AI interview questions for selected domain"""
+    """Generate AI MCQ questions for selected domain"""
     if not is_user_logged_in():
         return jsonify({
             'success': False,
@@ -423,8 +423,18 @@ def generate_ai_questions():
                 'message': 'Domain is required'
             }), 400
         
-        # Generate questions using Groq API
-        prompt = f"Generate 5 technical interview questions on {domain} for computer science students. Make them practical and varying in difficulty from basic to advanced. Return only the questions, numbered 1-5."
+        # Generate MCQ questions using Groq API
+        prompt = f"""Generate 5 multiple-choice interview questions on {domain} for computer science students. 
+
+Format each question EXACTLY as follows:
+Q1: [Question text here]
+A) [Option A]
+B) [Option B] 
+C) [Option C]
+D) [Option D]
+Correct: [A/B/C/D]
+
+Make them practical and varying in difficulty from basic to advanced. Ensure each question has exactly 4 options labeled A, B, C, D and clearly indicate the correct answer."""
         
         headers = {
             'Authorization': f'Bearer {GROQ_API_KEY}',
@@ -436,14 +446,14 @@ def generate_ai_questions():
             "messages": [
                 {
                     "role": "system", 
-                    "content": "You are an expert technical interviewer. Generate clear, practical interview questions that test real understanding and problem-solving skills."
+                    "content": "You are an expert technical interviewer. Generate clear, practical multiple-choice questions with exactly 4 options each. Always follow the exact format requested."
                 },
                 {
                     "role": "user",
                     "content": prompt
                 }
             ],
-            "max_tokens": 1000,
+            "max_tokens": 2000,
             "temperature": 0.7
         }
         
@@ -457,27 +467,64 @@ def generate_ai_questions():
         
         if not questions_text:
             raise Exception("No content received from Groq API")
-        questions_text = questions_text.strip()
         
-        # Parse questions into a list
+        # Parse MCQ questions
         questions = []
-        lines = questions_text.split('\n')
+        lines = questions_text.strip().split('\n')
+        current_question = None
+        options = []
+        correct_answer = None
+        
         for line in lines:
             line = line.strip()
-            if line and (line[0].isdigit() or line.startswith('Q')):
-                # Remove numbering if present
-                question = line.split('.', 1)[-1].strip() if '.' in line else line
-                if question:
-                    questions.append(question)
+            if not line:
+                continue
+                
+            if line.startswith('Q') and ':' in line:
+                # Save previous question if exists
+                if current_question and len(options) == 4 and correct_answer:
+                    questions.append({
+                        'question': current_question,
+                        'options': options,
+                        'correct': correct_answer
+                    })
+                
+                # Start new question
+                current_question = line.split(':', 1)[1].strip()
+                options = []
+                correct_answer = None
+                
+            elif line.startswith(('A)', 'B)', 'C)', 'D)')):
+                option_text = line[2:].strip()
+                options.append(option_text)
+                
+            elif line.startswith('Correct:'):
+                correct_letter = line.split(':', 1)[1].strip().upper()
+                if correct_letter in ['A', 'B', 'C', 'D']:
+                    correct_answer = ord(correct_letter) - ord('A')  # Convert A=0, B=1, etc.
+        
+        # Add the last question
+        if current_question and len(options) == 4 and correct_answer is not None:
+            questions.append({
+                'question': current_question,
+                'options': options,
+                'correct': correct_answer
+            })
+        
+        # Ensure we have exactly 5 questions
+        questions = questions[:5]
+        
+        if len(questions) == 0:
+            raise Exception("Failed to parse MCQ questions from response")
         
         return jsonify({
             'success': True,
-            'questions': questions[:5],  # Return 5 questions as requested
+            'questions': questions,
             'domain': domain
         }), 200
         
     except Exception as e:
-        print(f"Error generating AI questions with Groq: {e}")
+        print(f"Error generating AI MCQ questions with Groq: {e}")
         return jsonify({
             'success': False,
             'message': f'Failed to generate questions: {str(e)}'

@@ -9,6 +9,166 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="/styles/main.css">
+    <style>
+        /* MCQ Specific Styles */
+        .mcq-question-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .mcq-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .question-number {
+            background: var(--primary-color);
+            color: white;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+        }
+
+        .show-answer-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition-base);
+            font-size: var(--font-size-sm);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .show-answer-btn:hover:not(:disabled) {
+            background: var(--secondary-dark);
+            transform: translateY(-1px);
+        }
+
+        .question-text {
+            font-size: var(--font-size-lg);
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: var(--spacing-lg);
+            line-height: 1.6;
+        }
+
+        .mcq-options {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .mcq-option {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            cursor: pointer;
+            transition: var(--transition-base);
+            display: flex;
+            align-items: center;
+        }
+
+        .mcq-option:hover {
+            border-color: var(--primary-color);
+            background: var(--bg-primary);
+        }
+
+        .mcq-option.selected {
+            border-color: var(--primary-color);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .mcq-option.correct-answer {
+            border-color: var(--success-color) !important;
+            background: rgba(34, 197, 94, 0.1) !important;
+        }
+
+        .mcq-option.user-correct {
+            border-color: var(--success-color) !important;
+            background: rgba(34, 197, 94, 0.2) !important;
+        }
+
+        .mcq-option.user-incorrect {
+            border-color: var(--error-color) !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+        }
+
+        .mcq-option input[type="radio"] {
+            display: none;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .option-letter {
+            background: var(--primary-color);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: var(--font-size-sm);
+            flex-shrink: 0;
+        }
+
+        .option-text {
+            font-size: var(--font-size-md);
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .answer-feedback {
+            margin-top: var(--spacing-lg);
+            padding: var(--spacing-md);
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid var(--success-color);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            color: var(--success-color);
+        }
+
+        .answer-feedback i {
+            font-size: var(--font-size-lg);
+        }
+
+        .correct-answer {
+            font-weight: 500;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .mcq-header {
+                flex-direction: column;
+                gap: var(--spacing-sm);
+                align-items: stretch;
+            }
+            
+            .show-answer-btn {
+                justify-content: center;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="dashboard-container">
@@ -238,20 +398,110 @@
                 // Clear previous questions
                 this.questionsList.innerHTML = '';
 
-                // Add questions
-                questions.forEach((question, index) => {
+                // Add MCQ questions
+                questions.forEach((questionData, index) => {
                     const questionElement = document.createElement('div');
-                    questionElement.className = 'question-item';
+                    questionElement.className = 'mcq-question-item';
+                    
+                    const optionsHTML = questionData.options.map((option, optionIndex) => `
+                        <div class="mcq-option" onclick="this.selectOption(${index}, ${optionIndex})">
+                            <input type="radio" name="question_${index}" value="${optionIndex}" id="q${index}_option${optionIndex}">
+                            <label for="q${index}_option${optionIndex}" class="option-label">
+                                <span class="option-letter">${String.fromCharCode(65 + optionIndex)}</span>
+                                <span class="option-text">${option}</span>
+                            </label>
+                        </div>
+                    `).join('');
+                    
                     questionElement.innerHTML = `
-                        <div class="question-number">${index + 1}</div>
-                        <div class="question-text">${question}</div>
+                        <div class="mcq-header">
+                            <div class="question-number">Question ${index + 1}</div>
+                            <button class="show-answer-btn" onclick="this.showAnswer(${index}, ${questionData.correct})" data-question="${index}">
+                                <i class="fas fa-eye"></i>
+                                Show Answer
+                            </button>
+                        </div>
+                        <div class="question-text">${questionData.question}</div>
+                        <div class="mcq-options" data-question="${index}">
+                            ${optionsHTML}
+                        </div>
+                        <div class="answer-feedback" id="feedback_${index}" style="display: none;">
+                            <i class="fas fa-check-circle"></i>
+                            <span class="correct-answer">Correct answer: ${String.fromCharCode(65 + questionData.correct)}) ${questionData.options[questionData.correct]}</span>
+                        </div>
                     `;
                     this.questionsList.appendChild(questionElement);
                 });
 
+                // Add event listeners for options and show answer buttons
+                this.setupMCQEventListeners();
+
                 // Show questions section
                 this.questionsSection.style.display = 'block';
                 this.questionsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            setupMCQEventListeners() {
+                // Add click handlers for MCQ options
+                document.querySelectorAll('.mcq-option').forEach(option => {
+                    option.addEventListener('click', (e) => {
+                        const questionIndex = e.currentTarget.closest('.mcq-options').getAttribute('data-question');
+                        const optionIndex = e.currentTarget.querySelector('input').value;
+                        this.selectOption(questionIndex, optionIndex);
+                    });
+                });
+
+                // Add click handlers for show answer buttons
+                document.querySelectorAll('.show-answer-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const questionIndex = e.currentTarget.getAttribute('data-question');
+                        const correctAnswer = e.currentTarget.getAttribute('onclick').match(/\d+, (\d+)/)[1];
+                        this.showAnswer(questionIndex, parseInt(correctAnswer));
+                    });
+                });
+            }
+
+            selectOption(questionIndex, optionIndex) {
+                // Clear previous selections for this question
+                const questionOptions = document.querySelectorAll(`input[name="question_${questionIndex}"]`);
+                questionOptions.forEach(option => {
+                    option.closest('.mcq-option').classList.remove('selected');
+                    option.checked = false;
+                });
+
+                // Select the clicked option
+                const selectedOption = document.getElementById(`q${questionIndex}_option${optionIndex}`);
+                selectedOption.checked = true;
+                selectedOption.closest('.mcq-option').classList.add('selected');
+            }
+
+            showAnswer(questionIndex, correctAnswer) {
+                const feedback = document.getElementById(`feedback_${questionIndex}`);
+                const showBtn = document.querySelector(`[data-question="${questionIndex}"]`);
+                
+                // Show feedback
+                feedback.style.display = 'flex';
+                
+                // Update button
+                showBtn.innerHTML = '<i class="fas fa-check"></i> Answer Shown';
+                showBtn.disabled = true;
+                showBtn.style.opacity = '0.6';
+                
+                // Highlight correct answer
+                const correctOption = document.getElementById(`q${questionIndex}_option${correctAnswer}`);
+                const correctOptionDiv = correctOption.closest('.mcq-option');
+                correctOptionDiv.classList.add('correct-answer');
+                
+                // Check if user selected correct answer
+                const selectedOption = document.querySelector(`input[name="question_${questionIndex}"]:checked`);
+                if (selectedOption) {
+                    const selectedIndex = parseInt(selectedOption.value);
+                    if (selectedIndex === correctAnswer) {
+                        selectedOption.closest('.mcq-option').classList.add('user-correct');
+                    } else {
+                        selectedOption.closest('.mcq-option').classList.add('user-incorrect');
+                    }
+                }
             }
 
             setLoadingState(loading) {
@@ -270,23 +520,32 @@
             }
 
             exportQuestions() {
-                const questions = Array.from(this.questionsList.querySelectorAll('.question-text'))
-                    .map((q, i) => `${i + 1}. ${q.textContent}`);
+                const questionItems = Array.from(this.questionsList.querySelectorAll('.mcq-question-item'));
+                const questions = questionItems.map((item, i) => {
+                    const questionText = item.querySelector('.question-text').textContent;
+                    const options = Array.from(item.querySelectorAll('.option-text')).map((opt, idx) => 
+                        `${String.fromCharCode(65 + idx)}) ${opt.textContent}`
+                    );
+                    const feedback = item.querySelector('.correct-answer');
+                    const correctAnswer = feedback ? feedback.textContent : '';
+                    
+                    return `${i + 1}. ${questionText}\n${options.join('\n')}\n${correctAnswer}`;
+                });
                 
                 const domain = this.domainSelect.value;
-                const content = `AI Generated Interview Questions - ${domain}\n\n${questions.join('\n\n')}`;
+                const content = `AI Generated MCQ Interview Questions - ${domain}\n\n${questions.join('\n\n')}`;
                 
                 const blob = new Blob([content], { type: 'text/plain' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `${domain.replace(/\s+/g, '_')}_interview_questions.txt`;
+                a.download = `${domain.replace(/\s+/g, '_')}_mcq_questions.txt`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
 
-                this.showNotification('Questions exported successfully!', 'success');
+                this.showNotification('MCQ questions exported successfully!', 'success');
             }
 
             showNotification(message, type = 'info') {
