@@ -10,9 +10,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 26, 2025)
 
-Added AI Generated Questions feature:
+Migrated AI Questions from OpenAI to Groq API:
+- Replaced OpenAI GPT-4 with Groq's llama3-8b-8192 model
+- Updated API endpoint to https://api.groq.com/openai/v1/chat/completions
+- Changed question generation from 10 to 5 questions per request
+- Added GROQ_API_KEY environment variable for authentication
+- Enhanced error handling for Groq API responses
+
+Previous Implementation:
 - New practice card "AI Generated Questions" with gradient design and animations
-- OpenAI integration using GPT-4 for dynamic question generation
 - Support for 6 technical domains: Software Engineering, Data Structures, Algorithms, Database Systems, Computer Networks, Operating Systems
 - Professional UI with export functionality and responsive design
 - Backend API endpoint /ai_questions with authentication protection
@@ -41,13 +47,13 @@ Added AI Generated Questions feature:
   - GET /api/user - Current user information
   - GET /api/health - Server health check
   - GET /ai_questions - AI question generator page (authenticated)
-  - POST /ai_questions - Generate AI interview questions using OpenAI
+  - POST /ai_questions - Generate AI interview questions using Groq API
 - **Authentication System**: Session-based authentication with secure token generation
 - **Data Storage**: In-memory storage for demo (includes demo user: demo@example.com / password123)
 - **Security Features**: Password hashing, email validation, password strength checking
 
 ### AI Analysis Components
-- **AI Question Generation**: OpenAI GPT-4 integration for dynamic interview question creation
+- **AI Question Generation**: Groq API integration using llama3-8b-8192 model for dynamic interview question creation
 - **Speech Analysis**: Integration with Wav2Vec or DeepSpeech for real-time speech feedback
 - **Body Language Analysis**: MediaPipe or OpenPose for posture and gesture detection
 - **Natural Language Processing**: GPT or BERT models for content analysis and suggestions

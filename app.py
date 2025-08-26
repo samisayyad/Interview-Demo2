@@ -3,9 +3,9 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 import os
 import hashlib
 import secrets
+import requests
 from datetime import datetime, timedelta
 from questions import practice_questions
-from openai import OpenAI
 
 # Create Flask app
 app = Flask(__name__)
@@ -13,10 +13,9 @@ app = Flask(__name__)
 # Secret key for sessions (change this in production)
 app.secret_key = 'your-secret-key-change-in-production'
 
-# Initialize OpenAI client
-# the newest OpenAI model is "gpt-5" which was released August 7, 2025.
-# do not change this unless explicitly requested by the user
-client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
+# Groq API configuration
+GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 # Simple in-memory storage for users (use database in production)
 users = {}
@@ -424,12 +423,17 @@ def generate_ai_questions():
                 'message': 'Domain is required'
             }), 400
         
-        # Generate questions using OpenAI
-        prompt = f"Generate 10 technical interview questions on {domain} for computer science students. Make them practical and varying in difficulty from basic to advanced. Return only the questions, numbered 1-10."
+        # Generate questions using Groq API
+        prompt = f"Generate 5 technical interview questions on {domain} for computer science students. Make them practical and varying in difficulty from basic to advanced. Return only the questions, numbered 1-5."
         
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
+        headers = {
+            'Authorization': f'Bearer {GROQ_API_KEY}',
+            'Content-Type': 'application/json'
+        }
+        
+        payload = {
+            "model": "llama3-8b-8192",
+            "messages": [
                 {
                     "role": "system", 
                     "content": "You are an expert technical interviewer. Generate clear, practical interview questions that test real understanding and problem-solving skills."
@@ -439,13 +443,20 @@ def generate_ai_questions():
                     "content": prompt
                 }
             ],
-            max_tokens=1000,
-            temperature=0.7
-        )
+            "max_tokens": 1000,
+            "temperature": 0.7
+        }
         
-        questions_text = response.choices[0].message.content
+        response = requests.post(GROQ_API_URL, headers=headers, json=payload)
+        
+        if response.status_code != 200:
+            raise Exception(f"Groq API error: {response.status_code} - {response.text}")
+        
+        response_data = response.json()
+        questions_text = response_data['choices'][0]['message']['content']
+        
         if not questions_text:
-            raise Exception("No content received from OpenAI")
+            raise Exception("No content received from Groq API")
         questions_text = questions_text.strip()
         
         # Parse questions into a list
@@ -461,12 +472,12 @@ def generate_ai_questions():
         
         return jsonify({
             'success': True,
-            'questions': questions[:10],  # Ensure we only return 10 questions
+            'questions': questions[:5],  # Return 5 questions as requested
             'domain': domain
         }), 200
         
     except Exception as e:
-        print(f"Error generating AI questions: {e}")
+        print(f"Error generating AI questions with Groq: {e}")
         return jsonify({
             'success': False,
             'message': f'Failed to generate questions: {str(e)}'
