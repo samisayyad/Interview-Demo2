@@ -1,183 +1,241 @@
 
 // Practice Test Manager
 class PracticeTestManager {
-    constructor(domain) {
-        this.domain = domain;
+    constructor() {
+        this.domain = this.getDomainFromUrl();
         this.questions = [];
-        this.currentQuestion = 0;
-        this.answers = [];
-        this.init();
+        this.currentQuestionIndex = 0;
+        this.userAnswers = [];
+        this.timeRemaining = 0;
+        this.timerInterval = null;
+        
+        if (this.domain) {
+            this.init();
+        } else {
+            console.error('Domain not defined');
+            window.location.href = '/practice';
+        }
+    }
+
+    getDomainFromUrl() {
+        const path = window.location.pathname;
+        const match = path.match(/\/practice\/(.+)/);
+        return match ? match[1] : null;
     }
 
     async init() {
         try {
             await this.loadQuestions();
-            this.renderTest();
+            this.setupUI();
+            this.displayCurrentQuestion();
+            this.startTimer();
         } catch (error) {
-            console.error('Error initializing practice test:', error);
-            this.showError('Failed to load practice questions. Please try again.');
+            console.error('Failed to initialize practice test:', error);
+            alert('Failed to load questions. Please try again.');
+            window.location.href = '/practice';
         }
     }
 
     async loadQuestions() {
-        const response = await fetch(`/api/practice/${this.domain}/questions`);
-        const data = await response.json();
+        try {
+            const response = await fetch(`/api/practice/${this.domain}/questions`);
+            const data = await response.json();
 
-        if (!data.success) {
-            throw new Error(data.message || 'Failed to load questions');
+            if (data.success) {
+                this.questions = data.questions;
+                this.userAnswers = new Array(this.questions.length).fill(null);
+                console.log(`Loaded ${this.questions.length} questions for ${this.domain}`);
+            } else {
+                throw new Error(data.message || 'Failed to load questions');
+            }
+        } catch (error) {
+            console.error('Error loading questions:', error);
+            throw error;
         }
-
-        this.questions = data.questions;
-        this.answers = new Array(this.questions.length).fill(null);
     }
 
-    
-
-    renderTest() {
-        const loadingState = document.getElementById('loadingState');
-        const testContainer = document.getElementById('testContainer');
-
-        loadingState.style.display = 'none';
-        testContainer.style.display = 'block';
-
+    setupUI() {
         // Set domain title
-        document.getElementById('domainTitle').textContent = this.getDomainDisplayName();
+        const domainTitle = document.getElementById('domainTitle');
+        if (domainTitle) {
+            domainTitle.textContent = this.formatDomainName(this.domain);
+        }
 
-        this.renderCurrentQuestion();
-        this.updateProgress();
-        this.setupEventListeners();
+        // Set total questions
+        const totalQuestions = document.getElementById('totalQuestions');
+        if (totalQuestions) {
+            totalQuestions.textContent = this.questions.length;
+        }
+
+        // Setup navigation
+        this.setupNavigation();
     }
 
-    getDomainDisplayName() {
-        const domainNames = {
-            'software-engineering': 'Software Engineering',
-            'data-structures': 'Data Structures',
-            'algorithms': 'Algorithms',
-            'databases': 'Databases',
-            'networks': 'Computer Networks',
-            'operating-systems': 'Operating Systems'
-        };
-        return domainNames[this.domain] || 'Practice Test';
+    formatDomainName(domain) {
+        return domain.split('-').map(word => 
+            word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(' ');
     }
 
-    renderCurrentQuestion() {
-        const question = this.questions[this.currentQuestion];
+    setupNavigation() {
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => this.previousQuestion());
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => this.nextQuestion());
+        }
+
+        if (submitBtn) {
+            submitBtn.addEventListener('click', () => this.submitTest());
+        }
+    }
+
+    displayCurrentQuestion() {
+        if (!this.questions.length) return;
+
+        const question = this.questions[this.currentQuestionIndex];
         
-        document.getElementById('questionNumber').textContent = `Question ${this.currentQuestion + 1}`;
-        document.getElementById('questionText').textContent = question.question;
+        // Update question number
+        const currentQuestionNum = document.getElementById('currentQuestion');
+        if (currentQuestionNum) {
+            currentQuestionNum.textContent = this.currentQuestionIndex + 1;
+        }
 
+        // Update question text
+        const questionText = document.getElementById('questionText');
+        if (questionText) {
+            questionText.textContent = question.question;
+        }
+
+        // Update options
         const optionsContainer = document.getElementById('optionsContainer');
-        optionsContainer.innerHTML = question.options.map((option, index) => `
-            <div class="option-item ${this.answers[this.currentQuestion] === index ? 'selected' : ''}" 
-                 data-option="${index}">
-                <div class="option-radio"></div>
-                <div class="option-text">${option}</div>
-            </div>
-        `).join('');
+        if (optionsContainer) {
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'option-item';
+                
+                const isSelected = this.userAnswers[this.currentQuestionIndex] === index;
+                
+                optionElement.innerHTML = `
+                    <input type="radio" 
+                           id="option${index}" 
+                           name="question" 
+                           value="${index}"
+                           ${isSelected ? 'checked' : ''}>
+                    <label for="option${index}" class="option-label">
+                        ${String.fromCharCode(65 + index)}. ${option}
+                    </label>
+                `;
 
-        // Update navigation buttons
-        document.getElementById('prevBtn').disabled = this.currentQuestion === 0;
-        
+                // Add event listener
+                const radio = optionElement.querySelector('input[type="radio"]');
+                radio.addEventListener('change', () => {
+                    this.userAnswers[this.currentQuestionIndex] = index;
+                    this.updateNavigation();
+                });
+
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+
+        this.updateNavigation();
+    }
+
+    updateNavigation() {
+        const prevBtn = document.getElementById('prevBtn');
         const nextBtn = document.getElementById('nextBtn');
         const submitBtn = document.getElementById('submitBtn');
-        
-        if (this.currentQuestion === this.questions.length - 1) {
-            nextBtn.style.display = 'none';
-            submitBtn.style.display = 'inline-flex';
-            submitBtn.disabled = !this.isTestComplete();
-        } else {
-            nextBtn.style.display = 'inline-flex';
-            submitBtn.style.display = 'none';
-            nextBtn.disabled = this.answers[this.currentQuestion] === null;
+
+        // Update previous button
+        if (prevBtn) {
+            prevBtn.style.display = this.currentQuestionIndex > 0 ? 'inline-block' : 'none';
         }
 
-        // Update question counter
-        document.getElementById('questionCounter').textContent = 
-            `Question ${this.currentQuestion + 1} of ${this.questions.length}`;
-    }
-
-    updateProgress() {
-        const progress = ((this.currentQuestion + 1) / this.questions.length) * 100;
-        document.getElementById('progressFill').style.width = `${progress}%`;
-    }
-
-    setupEventListeners() {
-        // Option selection
-        document.getElementById('optionsContainer').addEventListener('click', (e) => {
-            const optionItem = e.target.closest('.option-item');
-            if (optionItem) {
-                this.selectOption(parseInt(optionItem.dataset.option));
-            }
-        });
-
-        // Navigation buttons
-        document.getElementById('prevBtn').addEventListener('click', () => {
-            if (this.currentQuestion > 0) {
-                this.currentQuestion--;
-                this.renderCurrentQuestion();
-                this.updateProgress();
-            }
-        });
-
-        document.getElementById('nextBtn').addEventListener('click', () => {
-            if (this.currentQuestion < this.questions.length - 1) {
-                this.currentQuestion++;
-                this.renderCurrentQuestion();
-                this.updateProgress();
-            }
-        });
-
-        document.getElementById('submitBtn').addEventListener('click', () => {
-            this.confirmSubmit();
-        });
-
-        // Retake button in results
-        document.getElementById('retakeBtn')?.addEventListener('click', () => {
-            window.location.reload();
-        });
-    }
-
-    selectOption(optionIndex) {
-        this.answers[this.currentQuestion] = optionIndex;
+        // Update next/submit buttons
+        const isLastQuestion = this.currentQuestionIndex === this.questions.length - 1;
         
-        // Update UI
-        const options = document.querySelectorAll('.option-item');
-        options.forEach((option, index) => {
-            option.classList.toggle('selected', index === optionIndex);
-        });
+        if (nextBtn) {
+            nextBtn.style.display = isLastQuestion ? 'none' : 'inline-block';
+        }
 
-        // Enable navigation buttons
-        const nextBtn = document.getElementById('nextBtn');
-        const submitBtn = document.getElementById('submitBtn');
-        
-        if (this.currentQuestion === this.questions.length - 1) {
-            submitBtn.disabled = !this.isTestComplete();
-        } else {
-            nextBtn.disabled = false;
+        if (submitBtn) {
+            submitBtn.style.display = isLastQuestion ? 'inline-block' : 'none';
+        }
+
+        // Update progress bar
+        this.updateProgressBar();
+    }
+
+    updateProgressBar() {
+        const progressBar = document.querySelector('.progress-bar');
+        if (progressBar) {
+            const progress = ((this.currentQuestionIndex + 1) / this.questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
         }
     }
 
-    isTestComplete() {
-        return this.answers.every(answer => answer !== null);
-    }
-
-    confirmSubmit() {
-        const unanswered = this.answers.filter(answer => answer === null).length;
-        
-        if (unanswered > 0) {
-            const confirmed = confirm(
-                `You have ${unanswered} unanswered question(s). Are you sure you want to submit?`
-            );
-            if (!confirmed) return;
+    previousQuestion() {
+        if (this.currentQuestionIndex > 0) {
+            this.currentQuestionIndex--;
+            this.displayCurrentQuestion();
         }
-
-        this.submitTest();
     }
 
-    
+    nextQuestion() {
+        if (this.currentQuestionIndex < this.questions.length - 1) {
+            this.currentQuestionIndex++;
+            this.displayCurrentQuestion();
+        }
+    }
+
+    startTimer() {
+        // Set timer for 30 minutes (1800 seconds)
+        this.timeRemaining = 30 * 60;
+        this.updateTimerDisplay();
+
+        this.timerInterval = setInterval(() => {
+            this.timeRemaining--;
+            this.updateTimerDisplay();
+
+            if (this.timeRemaining <= 0) {
+                clearInterval(this.timerInterval);
+                alert('Time is up! Submitting your test automatically.');
+                this.submitTest();
+            }
+        }, 1000);
+    }
+
+    updateTimerDisplay() {
+        const timerElement = document.getElementById('timer');
+        if (timerElement) {
+            const minutes = Math.floor(this.timeRemaining / 60);
+            const seconds = this.timeRemaining % 60;
+            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
 
     async submitTest() {
         try {
+            // Confirm submission
+            const unanswered = this.userAnswers.filter(answer => answer === null).length;
+            if (unanswered > 0) {
+                const confirm = window.confirm(`You have ${unanswered} unanswered questions. Do you want to submit anyway?`);
+                if (!confirm) return;
+            }
+
+            // Clear timer
+            if (this.timerInterval) {
+                clearInterval(this.timerInterval);
+            }
+
+            // Submit to backend
             const response = await fetch('/api/practice/submit', {
                 method: 'POST',
                 headers: {
@@ -185,14 +243,14 @@ class PracticeTestManager {
                 },
                 body: JSON.stringify({
                     domain: this.domain,
-                    answers: this.answers
+                    answers: this.userAnswers
                 })
             });
 
             const data = await response.json();
 
             if (data.success) {
-                this.showResults(data.result);
+                this.displayResults(data.result);
             } else {
                 throw new Error(data.message || 'Failed to submit test');
             }
@@ -202,70 +260,73 @@ class PracticeTestManager {
         }
     }
 
-    showResults(result) {
-        document.getElementById('testContainer').style.display = 'none';
-        document.getElementById('resultsContainer').style.display = 'block';
-
-        // Update results display
-        const resultsIcon = document.getElementById('resultsIcon');
-        const resultsTitle = document.getElementById('resultsTitle');
-        const scorePercentage = document.getElementById('scorePercentage');
-        const correctAnswers = document.getElementById('correctAnswers');
-        const totalQuestions = document.getElementById('totalQuestions');
-        const scoreCircle = document.getElementById('scoreCircle');
-
-        if (result.passed) {
-            resultsIcon.classList.remove('failed');
-            resultsTitle.textContent = 'Congratulations!';
-        } else {
-            resultsIcon.classList.add('failed');
-            resultsTitle.textContent = 'Keep Practicing!';
+    displayResults(result) {
+        // Hide test container
+        const testContainer = document.querySelector('.test-container');
+        if (testContainer) {
+            testContainer.style.display = 'none';
         }
 
-        scorePercentage.textContent = `${result.percentage}%`;
-        correctAnswers.textContent = result.correct;
-        totalQuestions.textContent = result.total;
+        // Show results container
+        let resultsContainer = document.getElementById('resultsContainer');
+        if (!resultsContainer) {
+            resultsContainer = document.createElement('div');
+            resultsContainer.id = 'resultsContainer';
+            resultsContainer.className = 'results-container';
+            document.querySelector('.practice-test-container').appendChild(resultsContainer);
+        }
 
-        // Animate score circle
-        const angle = (result.percentage / 100) * 360;
-        scoreCircle.style.background = `conic-gradient(var(--primary-color) ${angle}deg, var(--border-color) ${angle}deg)`;
+        const statusClass = result.passed ? 'success' : 'warning';
+        const statusMessage = result.passed ? 'Congratulations! You passed!' : 'Keep practicing to improve!';
 
-        // Scroll to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    showError(message) {
-        const loadingState = document.getElementById('loadingState');
-        loadingState.innerHTML = `
-            <div class="error-state">
-                <i class="fas fa-exclamation-triangle" style="font-size: 2rem; color: var(--error-color); margin-bottom: 1rem;"></i>
-                <p style="color: var(--error-color);">${message}</p>
+        resultsContainer.innerHTML = `
+            <div class="results-header">
+                <div class="score-circle ${statusClass}">
+                    <span class="score-percentage">${result.percentage}%</span>
+                </div>
+                <h2 class="results-title">${statusMessage}</h2>
+                <p class="results-summary">
+                    You answered ${result.correct} out of ${result.total} questions correctly.
+                </p>
+            </div>
+            
+            <div class="results-details">
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Score:</span>
+                        <span class="stat-value ${statusClass}">${result.percentage}%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Correct:</span>
+                        <span class="stat-value">${result.correct}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total:</span>
+                        <span class="stat-value">${result.total}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Domain:</span>
+                        <span class="stat-value">${this.formatDomainName(result.domain)}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-actions">
                 <button class="btn btn-primary" onclick="window.location.href='/practice'">
-                    <i class="fas fa-arrow-left"></i>
-                    Back to Practice
+                    <i class="fas fa-arrow-left"></i> Back to Practice
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.reload()">
+                    <i class="fas fa-redo"></i> Retake Test
                 </button>
             </div>
         `;
+
+        resultsContainer.style.display = 'block';
     }
 }
 
 // Initialize when page loads
 document.addEventListener('DOMContentLoaded', function() {
-    if (typeof domain !== 'undefined') {
-        window.practiceTestManager = new PracticeTestManager(domain);
-        console.log(`Practice test initialized for domain: ${domain}`);
-    } else {
-        console.error('Domain not defined');
-        window.location.href = '/practice';
-    }
-});
-
-// Prevent accidental page refresh during test
-window.addEventListener('beforeunload', function(e) {
-    if (window.practiceTestManager && 
-        window.practiceTestManager.currentQuestion >= 0 && 
-        document.getElementById('testContainer').style.display !== 'none') {
-        e.preventDefault();
-        e.returnValue = '';
-    }
+    console.log('Practice test page loaded');
+    window.practiceTestManager = new PracticeTestManager();
 });
