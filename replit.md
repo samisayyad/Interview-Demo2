@@ -8,6 +8,15 @@ An AI-powered interview preparation platform that provides real-time feedback on
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 26, 2025)
+
+Added AI Generated Questions feature:
+- New practice card "AI Generated Questions" with gradient design and animations
+- OpenAI integration using GPT-4 for dynamic question generation
+- Support for 6 technical domains: Software Engineering, Data Structures, Algorithms, Database Systems, Computer Networks, Operating Systems
+- Professional UI with export functionality and responsive design
+- Backend API endpoint /ai_questions with authentication protection
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -31,11 +40,14 @@ Preferred communication style: Simple, everyday language.
   - POST /api/logout - Session termination
   - GET /api/user - Current user information
   - GET /api/health - Server health check
+  - GET /ai_questions - AI question generator page (authenticated)
+  - POST /ai_questions - Generate AI interview questions using OpenAI
 - **Authentication System**: Session-based authentication with secure token generation
 - **Data Storage**: In-memory storage for demo (includes demo user: demo@example.com / password123)
 - **Security Features**: Password hashing, email validation, password strength checking
 
 ### AI Analysis Components
+- **AI Question Generation**: OpenAI GPT-4 integration for dynamic interview question creation
 - **Speech Analysis**: Integration with Wav2Vec or DeepSpeech for real-time speech feedback
 - **Body Language Analysis**: MediaPipe or OpenPose for posture and gesture detection
 - **Natural Language Processing**: GPT or BERT models for content analysis and suggestions

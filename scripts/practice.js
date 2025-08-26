@@ -33,7 +33,28 @@ class PracticeManager {
         loadingState.style.display = 'none';
         domainsGrid.style.display = 'grid';
 
-        domainsGrid.innerHTML = this.domains.map(domain => `
+        // Create AI Questions card HTML
+        const aiQuestionsCard = `
+            <div class="domain-card ai-questions-card" onclick="window.location.href='/ai_questions'">
+                <div class="domain-header">
+                    <h3 class="domain-title">
+                        <i class="fas fa-robot ai-icon"></i>
+                        AI Generated Questions
+                    </h3>
+                </div>
+                <p class="domain-description">Generate personalized interview questions using AI for any technical domain. Perfect for dynamic practice sessions.</p>
+                <div class="domain-meta">
+                    <span class="question-count">AI Powered</span>
+                    <button class="start-button ai-button" onclick="event.stopPropagation(); window.location.href='/ai_questions'">
+                        Generate Questions
+                        <i class="fas fa-magic"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        // Create regular domain cards HTML
+        const domainCardsHTML = this.domains.map(domain => `
             <div class="domain-card" onclick="this.startPractice('${domain.id}')">
                 <div class="domain-header">
                     <h3 class="domain-title">${domain.name}</h3>
@@ -49,8 +70,11 @@ class PracticeManager {
             </div>
         `).join('');
 
-        // Add click handlers for domain cards
-        const domainCards = domainsGrid.querySelectorAll('.domain-card');
+        // Combine AI questions card with regular domain cards
+        domainsGrid.innerHTML = aiQuestionsCard + domainCardsHTML;
+
+        // Add click handlers for regular domain cards (skip the first AI card)
+        const domainCards = domainsGrid.querySelectorAll('.domain-card:not(.ai-questions-card)');
         domainCards.forEach((card, index) => {
             card.addEventListener('click', () => {
                 window.location.href = `/practice/${this.domains[index].id}`;

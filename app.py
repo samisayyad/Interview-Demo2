@@ -1,15 +1,22 @@
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
+import os
 import hashlib
 import secrets
 from datetime import datetime, timedelta
 from questions import practice_questions
+from openai import OpenAI
 
 # Create Flask app
 app = Flask(__name__)
 
 # Secret key for sessions (change this in production)
 app.secret_key = 'your-secret-key-change-in-production'
+
+# Initialize OpenAI client
+# the newest OpenAI model is "gpt-5" which was released August 7, 2025.
+# do not change this unless explicitly requested by the user
+client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
 
 # Simple in-memory storage for users (use database in production)
 users = {}
@@ -365,14 +372,105 @@ def get_user():
         }), 401
     
     user = get_current_user()
-    return jsonify({
-        'success': True,
-        'user': {
-            'firstName': user['firstName'],
-            'lastName': user['lastName'],
-            'email': user['email']
-        }
-    }), 200
+    if user:
+        return jsonify({
+            'success': True,
+            'user': {
+                'firstName': user['firstName'],
+                'lastName': user['lastName'],
+                'email': user['email']
+            }
+        }), 200
+    else:
+        return jsonify({
+            'success': False,
+            'message': 'User not found'
+        }), 404
+
+# AI Questions Routes
+@app.route('/ai_questions')
+def ai_questions_page():
+    """AI Generated Questions page"""
+    if not is_user_logged_in():
+        return redirect('/login')
+    
+    domains = [
+        'Software Engineering',
+        'Data Structures', 
+        'Algorithms',
+        'Database Systems',
+        'Computer Networks',
+        'Operating Systems'
+    ]
+    
+    return render_template('ai_questions.html', domains=domains)
+
+@app.route('/ai_questions', methods=['POST'])
+def generate_ai_questions():
+    """Generate AI interview questions for selected domain"""
+    if not is_user_logged_in():
+        return jsonify({
+            'success': False,
+            'message': 'Not logged in'
+        }), 401
+    
+    try:
+        data = request.get_json()
+        domain = data.get('domain')
+        
+        if not domain:
+            return jsonify({
+                'success': False,
+                'message': 'Domain is required'
+            }), 400
+        
+        # Generate questions using OpenAI
+        prompt = f"Generate 10 technical interview questions on {domain} for computer science students. Make them practical and varying in difficulty from basic to advanced. Return only the questions, numbered 1-10."
+        
+        response = client.chat.completions.create(
+            model="gpt-4",
+            messages=[
+                {
+                    "role": "system", 
+                    "content": "You are an expert technical interviewer. Generate clear, practical interview questions that test real understanding and problem-solving skills."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            max_tokens=1000,
+            temperature=0.7
+        )
+        
+        questions_text = response.choices[0].message.content
+        if not questions_text:
+            raise Exception("No content received from OpenAI")
+        questions_text = questions_text.strip()
+        
+        # Parse questions into a list
+        questions = []
+        lines = questions_text.split('\n')
+        for line in lines:
+            line = line.strip()
+            if line and (line[0].isdigit() or line.startswith('Q')):
+                # Remove numbering if present
+                question = line.split('.', 1)[-1].strip() if '.' in line else line
+                if question:
+                    questions.append(question)
+        
+        return jsonify({
+            'success': True,
+            'questions': questions[:10],  # Ensure we only return 10 questions
+            'domain': domain
+        }), 200
+        
+    except Exception as e:
+        print(f"Error generating AI questions: {e}")
+        return jsonify({
+            'success': False,
+            'message': f'Failed to generate questions: {str(e)}'
+        }), 500
 
 # File serving routes
 
