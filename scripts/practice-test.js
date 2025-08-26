@@ -6,8 +6,6 @@ class PracticeTestManager {
         this.questions = [];
         this.currentQuestionIndex = 0;
         this.userAnswers = [];
-        this.timeRemaining = 0;
-        this.timerInterval = null;
         
         if (this.domain) {
             this.init();
@@ -28,7 +26,6 @@ class PracticeTestManager {
             await this.loadQuestions();
             this.setupUI();
             this.displayCurrentQuestion();
-            this.startTimer();
         } catch (error) {
             console.error('Failed to initialize practice test:', error);
             alert('Failed to load questions. Please try again.');
@@ -195,31 +192,7 @@ class PracticeTestManager {
         }
     }
 
-    startTimer() {
-        // Set timer for 30 minutes (1800 seconds)
-        this.timeRemaining = 30 * 60;
-        this.updateTimerDisplay();
-
-        this.timerInterval = setInterval(() => {
-            this.timeRemaining--;
-            this.updateTimerDisplay();
-
-            if (this.timeRemaining <= 0) {
-                clearInterval(this.timerInterval);
-                alert('Time is up! Submitting your test automatically.');
-                this.submitTest();
-            }
-        }, 1000);
-    }
-
-    updateTimerDisplay() {
-        const timerElement = document.getElementById('timer');
-        if (timerElement) {
-            const minutes = Math.floor(this.timeRemaining / 60);
-            const seconds = this.timeRemaining % 60;
-            timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        }
-    }
+    
 
     async submitTest() {
         try {
@@ -230,10 +203,7 @@ class PracticeTestManager {
                 if (!confirm) return;
             }
 
-            // Clear timer
-            if (this.timerInterval) {
-                clearInterval(this.timerInterval);
-            }
+            
 
             // Submit to backend
             const response = await fetch('/api/practice/submit', {
