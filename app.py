@@ -426,15 +426,28 @@ def generate_ai_questions():
         # Generate MCQ questions using Groq API
         prompt = f"""Generate 10 multiple-choice interview questions on {domain} for computer science students. 
 
-Format each question EXACTLY as follows:
-Q1: [Question text here]
-A) [Option A]
-B) [Option B] 
-C) [Option C]
-D) [Option D]
-Correct: [A/B/C/D]
+Format each question EXACTLY like this example:
 
-Make them practical and varying in difficulty from basic to advanced. Ensure each question has exactly 4 options labeled A, B, C, D and clearly indicate the correct answer."""
+Q1: What is the time complexity of binary search?
+A) O(n)
+B) O(log n)
+C) O(n^2)
+D) O(1)
+Correct: B
+
+Q2: Which data structure uses LIFO principle?
+A) Queue
+B) Stack
+C) Array
+D) Tree
+Correct: B
+
+Rules:
+- Start each question with Q[number]:
+- Use A), B), C), D) for options
+- End with "Correct: [letter]"
+- Make questions practical and vary difficulty
+- Cover fundamental to advanced concepts in {domain}"""
         
         headers = {
             'Authorization': f'Bearer {GROQ_API_KEY}',
@@ -468,7 +481,7 @@ Make them practical and varying in difficulty from basic to advanced. Ensure eac
         if not questions_text:
             raise Exception("No content received from Groq API")
         
-        # Parse MCQ questions
+        # Parse MCQ questions with improved logic
         questions = []
         lines = questions_text.strip().split('\n')
         current_question = None
@@ -479,29 +492,50 @@ Make them practical and varying in difficulty from basic to advanced. Ensure eac
             line = line.strip()
             if not line:
                 continue
-                
-            if line.startswith('Q') and ':' in line:
-                # Save previous question if exists
-                if current_question and len(options) == 4 and correct_answer:
+            
+            # Match question patterns more flexibly
+            if (line.startswith('Q') and ':' in line) or (line.startswith('**Q') and '**' in line):
+                # Save previous question if valid
+                if current_question and len(options) == 4 and correct_answer is not None:
                     questions.append({
                         'question': current_question,
                         'options': options,
                         'correct': correct_answer
                     })
                 
-                # Start new question
-                current_question = line.split(':', 1)[1].strip()
+                # Extract question text
+                if line.startswith('**Q'):
+                    # Handle **Q1:** format
+                    current_question = line.split('**', 2)[-1].strip()
+                    if current_question.startswith(':'):
+                        current_question = current_question[1:].strip()
+                else:
+                    # Handle Q1: format
+                    current_question = line.split(':', 1)[1].strip()
+                
                 options = []
                 correct_answer = None
                 
-            elif line.startswith(('A)', 'B)', 'C)', 'D)')):
+            elif line.startswith(('A)', 'B)', 'C)', 'D)', 'a)', 'b)', 'c)', 'd)')):
+                # Handle both uppercase and lowercase options
                 option_text = line[2:].strip()
+                # Remove any markdown formatting
+                option_text = option_text.replace('**', '').replace('*', '')
                 options.append(option_text)
                 
-            elif line.startswith('Correct:'):
-                correct_letter = line.split(':', 1)[1].strip().upper()
-                if correct_letter in ['A', 'B', 'C', 'D']:
-                    correct_answer = ord(correct_letter) - ord('A')  # Convert A=0, B=1, etc.
+            elif any(keyword in line.lower() for keyword in ['correct:', 'answer:', 'correct answer:']):
+                # Handle various correct answer formats
+                answer_part = line.lower()
+                if 'correct:' in answer_part:
+                    correct_letter = line.split(':', 1)[1].strip().upper()
+                elif 'answer:' in answer_part:
+                    correct_letter = line.split(':', 1)[1].strip().upper()
+                
+                # Extract just the letter
+                for char in correct_letter:
+                    if char in ['A', 'B', 'C', 'D']:
+                        correct_answer = ord(char) - ord('A')
+                        break
         
         # Add the last question
         if current_question and len(options) == 4 and correct_answer is not None:
@@ -510,6 +544,50 @@ Make them practical and varying in difficulty from basic to advanced. Ensure eac
                 'options': options,
                 'correct': correct_answer
             })
+        
+        # If parsing failed, try alternative parsing method
+        if len(questions) == 0:
+            # Try to extract questions using a different approach
+            question_blocks = questions_text.split('Q')[1:]  # Split by Q and ignore first empty part
+            
+            for i, block in enumerate(question_blocks):
+                if i >= 10:  # Limit to 10 questions
+                    break
+                    
+                lines = block.strip().split('\n')
+                if len(lines) < 5:  # Need at least question + 4 options
+                    continue
+                
+                # First line should be the question
+                question_line = lines[0]
+                if question_line.startswith(str(i+1)):
+                    question_text = question_line[1:].strip()
+                    if question_text.startswith(':'):
+                        question_text = question_text[1:].strip()
+                else:
+                    question_text = question_line.strip()
+                
+                # Extract options
+                block_options = []
+                block_correct = None
+                
+                for line in lines[1:]:
+                    line = line.strip()
+                    if line.startswith(('A)', 'B)', 'C)', 'D)', 'a)', 'b)', 'c)', 'd)')):
+                        option_text = line[2:].strip().replace('**', '').replace('*', '')
+                        block_options.append(option_text)
+                    elif any(keyword in line.lower() for keyword in ['correct:', 'answer:']):
+                        for char in line.upper():
+                            if char in ['A', 'B', 'C', 'D']:
+                                block_correct = ord(char) - ord('A')
+                                break
+                
+                if len(block_options) == 4 and block_correct is not None:
+                    questions.append({
+                        'question': question_text,
+                        'options': block_options,
+                        'correct': block_correct
+                    })
         
         # Ensure we have exactly 10 questions
         questions = questions[:10]
