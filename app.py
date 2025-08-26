@@ -644,6 +644,25 @@ def internal_error(error):
 app.template_folder = '.'
 app.static_folder = '.'
 
+# Add sessions route
+@app.route('/sessions')
+def sessions_page():
+    """Sessions page - only accessible when logged in"""
+    if not is_user_logged_in():
+        return redirect(url_for('login_page'))
+    
+    return render_template('sessions.html')
+
+# Add profile route
+@app.route('/profile')
+def profile_page():
+    """Profile page - only accessible when logged in"""
+    if not is_user_logged_in():
+        return redirect(url_for('login_page'))
+    
+    user = get_current_user()
+    return render_template('profile.html', user=user)
+
 # Run the application
 if __name__ == '__main__':
     # Create a demo user for testing

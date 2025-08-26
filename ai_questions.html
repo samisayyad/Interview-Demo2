@@ -1,845 +1,498 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Generated Questions - AI Interview Assistant</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="/styles/main.css">
-    <style>
-        /* Quiz Slide Specific Styles */
-        .quiz-container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: var(--bg-primary);
-            border-radius: var(--radius-lg);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-        }
+{% extends "base.html" %}
 
-        .quiz-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: white;
-            padding: var(--spacing-xl);
-            text-align: center;
-        }
+{% block title %}AI Questions - AI Interview Assistant{% endblock %}
 
-        .quiz-progress {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: var(--radius-full);
-            height: 8px;
-            margin: var(--spacing-md) 0;
-            overflow: hidden;
-        }
-
-        .quiz-progress-bar {
-            background: white;
-            height: 100%;
-            transition: width 0.3s ease;
-            border-radius: var(--radius-full);
-        }
-
-        .question-slide {
-            display: none;
-            padding: var(--spacing-xl);
-            min-height: 500px;
-        }
-
-        .question-slide.active {
-            display: block;
-            animation: slideIn 0.3s ease-in-out;
-        }
-
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(20px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        .question-header {
-            display: flex;
-            justify-content: between;
-            align-items: center;
-            margin-bottom: var(--spacing-lg);
-        }
-
-        .question-number {
-            background: var(--primary-color);
-            color: white;
-            padding: var(--spacing-sm) var(--spacing-md);
-            border-radius: var(--radius-md);
-            font-weight: 600;
-            font-size: var(--font-size-sm);
-        }
-
-        .question-text {
-            font-size: var(--font-size-xl);
-            font-weight: 500;
-            color: var(--text-primary);
-            margin-bottom: var(--spacing-xl);
-            line-height: 1.6;
-        }
-
-        .options-container {
-            display: flex;
-            flex-direction: column;
-            gap: var(--spacing-md);
-            margin-bottom: var(--spacing-xl);
-        }
-
-        .option-item {
-            background: var(--bg-secondary);
-            border: 2px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: var(--spacing-lg);
-            cursor: pointer;
-            transition: var(--transition-base);
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-md);
-        }
-
-        .option-item:hover {
-            border-color: var(--primary-color);
-            background: var(--bg-primary);
-            transform: translateY(-2px);
-        }
-
-        .option-item.selected {
-            border-color: var(--primary-color);
-            background: rgba(79, 70, 229, 0.1);
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
-        }
-
-        .option-letter {
-            background: var(--primary-color);
-            color: white;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            font-size: var(--font-size-md);
-            flex-shrink: 0;
-        }
-
-        .option-text {
-            font-size: var(--font-size-lg);
-            color: var(--text-primary);
-            line-height: 1.4;
-        }
-
-        .quiz-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: var(--spacing-lg) var(--spacing-xl);
-            background: var(--bg-secondary);
-            border-top: 1px solid var(--border-color);
-        }
-
-        .btn-nav {
-            padding: var(--spacing-md) var(--spacing-lg);
-            border: none;
-            border-radius: var(--radius-md);
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition-base);
-            display: flex;
-            align-items: center;
-            gap: var(--spacing-sm);
-        }
-
-        .btn-prev {
-            background: var(--bg-primary);
-            color: var(--text-secondary);
-            border: 1px solid var(--border-color);
-        }
-
-        .btn-prev:hover:not(:disabled) {
-            background: var(--bg-secondary);
-            transform: translateY(-1px);
-        }
-
-        .btn-next, .btn-submit {
-            background: var(--primary-color);
-            color: white;
-        }
-
-        .btn-next:hover:not(:disabled), .btn-submit:hover:not(:disabled) {
-            background: var(--primary-dark);
-            transform: translateY(-1px);
-        }
-
-        .btn-nav:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        /* Results Screen */
-        .results-container {
-            display: none;
-            text-align: center;
-            padding: var(--spacing-xl);
-            min-height: 500px;
-        }
-
-        .results-container.active {
-            display: block;
-            animation: slideIn 0.3s ease-in-out;
-        }
-
-        .score-circle {
-            width: 150px;
-            height: 150px;
-            border-radius: 50%;
-            margin: 0 auto var(--spacing-xl);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: var(--font-size-3xl);
-            font-weight: 700;
-            color: white;
-        }
-
-        .score-excellent { background: linear-gradient(135deg, #10b981, #059669); }
-        .score-good { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
-        .score-average { background: linear-gradient(135deg, #f59e0b, #d97706); }
-        .score-poor { background: linear-gradient(135deg, #ef4444, #dc2626); }
-
-        .results-details {
-            background: var(--bg-secondary);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-            margin: var(--spacing-xl) 0;
-        }
-
-        .result-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: var(--spacing-md) 0;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .result-item:last-child {
-            border-bottom: none;
-        }
-
-        .result-label {
-            font-weight: 500;
-            color: var(--text-secondary);
-        }
-
-        .result-value {
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .restart-btn {
-            background: var(--secondary-color);
-            color: white;
-            border: none;
-            padding: var(--spacing-md) var(--spacing-xl);
-            border-radius: var(--radius-md);
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition-base);
-            margin-top: var(--spacing-xl);
-        }
-
-        .restart-btn:hover {
-            background: var(--secondary-dark);
-            transform: translateY(-1px);
-        }
-
-        /* Generator Section */
-        .generator-section {
-            margin-bottom: var(--spacing-xl);
-        }
-
-        .generator-card {
-            background: var(--bg-primary);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg);
-            padding: var(--spacing-xl);
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .quiz-container {
-                margin: var(--spacing-md);
-            }
-            
-            .question-slide, .results-container {
-                padding: var(--spacing-lg);
-                min-height: 400px;
-            }
-
-            .quiz-controls {
-                padding: var(--spacing-md);
-            }
-
-            .btn-nav {
-                padding: var(--spacing-sm) var(--spacing-md);
-                font-size: var(--font-size-sm);
-            }
-
-            .score-circle {
-                width: 120px;
-                height: 120px;
-                font-size: var(--font-size-2xl);
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="dashboard-container">
-        <!-- Header -->
-        <header class="dashboard-header">
-            <div class="header-content">
-                <div class="logo-container">
-                    <img src="/assets/logo.svg" alt="AI Interview Assistant" class="logo">
-                    <h1 class="brand-name">AI Interview Assistant</h1>
-                </div>
-                
-                <div class="header-actions">
-                    <div class="user-menu">
-                        <button class="user-avatar" id="userMenuBtn">
-                            <i class="fas fa-user"></i>
-                            <span id="userName">Welcome!</span>
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                        
-                        <div class="user-dropdown" id="userDropdown">
-                            <a href="/dashboard" class="dropdown-item">
-                                <i class="fas fa-home"></i>
-                                Dashboard
-                            </a>
-                            <a href="#" class="dropdown-item">
-                                <i class="fas fa-user-circle"></i>
-                                Profile
-                            </a>
-                            <a href="#" class="dropdown-item">
-                                <i class="fas fa-cog"></i>
-                                Settings
-                            </a>
-                            <hr class="dropdown-divider">
-                            <button class="dropdown-item logout-btn" id="logoutBtn">
-                                <i class="fas fa-sign-out-alt"></i>
-                                Logout
-                            </button>
-                        </div>
-                    </div>
+{% block content %}
+<div class="dashboard-container">
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="header-content-section">
+                <div class="page-title-section">
+                    <h1 class="page-title">
+                        <i class="fas fa-brain ai-icon"></i>
+                        AI-Powered Questions
+                    </h1>
+                    <p class="page-description">
+                        Generate personalized interview questions using advanced AI. Select your domain and get 10 challenging MCQs designed to test your knowledge.
+                    </p>
                 </div>
             </div>
-        </header>
+        </div>
 
-        <!-- Main Content -->
-        <main class="dashboard-main">
-            <!-- Page Header -->
-            <section class="page-header">
-                <div class="header-content-section">
-                    <div class="page-title-section">
-                        <h1 class="page-title">
-                            <i class="fas fa-robot ai-icon"></i>
-                            AI Generated Interview Questions
-                        </h1>
-                        <p class="page-description">
-                            Generate personalized interview questions using AI for any technical domain. 
-                            Perfect for interview preparation and skill assessment.
-                        </p>
-                    </div>
+        <!-- Generator Section -->
+        <div class="generator-section">
+            <div class="generator-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-cogs"></i>
+                        Question Generator
+                    </h2>
+                    <p class="card-description">
+                        Choose a technical domain and our AI will create custom multiple-choice questions for you.
+                    </p>
                 </div>
-            </section>
-
-            <!-- Generator Section -->
-            <section class="generator-section" id="generatorSection">
-                <div class="generator-card">
-                    <div class="card-header">
-                        <h2 class="card-title">
-                            <i class="fas fa-cogs"></i>
-                            Question Generator
-                        </h2>
-                        <p class="card-description">
-                            Select a domain and generate 10 tailored interview questions using advanced AI.
-                        </p>
-                    </div>
-
-                    <div class="generator-form">
+                <div class="generator-form">
+                    <form id="questionForm">
                         <div class="form-group">
                             <label for="domainSelect" class="form-label">
-                                <i class="fas fa-tag"></i>
-                                Choose Technical Domain
+                                <i class="fas fa-list"></i>
+                                Select Domain
                             </label>
-                            <select id="domainSelect" class="form-select">
-                                <option value="">Select a domain...</option>
+                            <select id="domainSelect" class="form-select" required>
+                                <option value="">Choose a domain...</option>
                                 {% for domain in domains %}
                                 <option value="{{ domain }}">{{ domain }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-
-                        <button id="generateBtn" class="btn btn-primary btn-generate" disabled>
-                            <i class="fas fa-magic"></i>
-                            <span class="btn-text">Generate Questions</span>
-                            <div class="btn-loader">
-                                <i class="fas fa-spinner fa-spin"></i>
+                        
+                        <button type="submit" class="btn btn-primary btn-generate" id="generateBtn">
+                            <span class="btn-text">
+                                <i class="fas fa-magic"></i>
+                                Generate 10 Questions
+                            </span>
+                            <div class="btn-loader" id="btnLoader">
+                                <div class="spinner"></div>
                             </div>
                         </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Section -->
+        <div class="questions-section" id="quizSection" style="display: none;">
+            <div class="quiz-container">
+                <div class="quiz-header">
+                    <h2 id="quizTitle">Quiz</h2>
+                    <div class="quiz-progress">
+                        <span id="currentQuestion">1</span> / <span id="totalQuestions">10</span>
                     </div>
                 </div>
-            </section>
 
-            <!-- Quiz Section -->
-            <section class="quiz-section" id="quizSection" style="display: none;">
-                <div class="quiz-container">
-                    <!-- Quiz Header -->
-                    <div class="quiz-header">
-                        <h2 id="quizTitle">AI Interview Quiz</h2>
-                        <p id="quizDescription">Answer all questions to complete the assessment</p>
-                        <div class="quiz-progress">
-                            <div class="quiz-progress-bar" id="progressBar"></div>
-                        </div>
-                        <div id="progressText">Question 1 of 10</div>
+                <div class="quiz-slides" id="quizSlides">
+                    <!-- Questions will be dynamically inserted here -->
+                </div>
+
+                <div class="quiz-controls">
+                    <button class="btn btn-secondary btn-nav" id="prevBtn" style="display: none;">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    <button class="btn btn-primary btn-nav" id="nextBtn" style="display: none;">
+                        Next <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="btn btn-success btn-nav" id="submitBtn" style="display: none;">
+                        <i class="fas fa-check"></i> Submit Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-container">
+                <div class="results-header">
+                    <div class="score-circle" id="scoreCircle">
+                        <span id="scoreText">0%</span>
                     </div>
+                    <h2 id="resultsTitle">Quiz Results</h2>
+                    <p id="resultsMessage">Great job on completing the quiz!</p>
+                </div>
 
-                    <!-- Question Slides -->
-                    <div id="questionSlides">
-                        <!-- Questions will be dynamically inserted here -->
-                    </div>
+                <div class="results-details" id="resultsDetails">
+                    <!-- Results breakdown will be shown here -->
+                </div>
 
-                    <!-- Results Screen -->
-                    <div class="results-container" id="resultsContainer">
-                        <h2>Quiz Complete!</h2>
-                        <div class="score-circle" id="scoreCircle">
-                            <span id="scorePercentage">0%</span>
-                        </div>
-                        <h3 id="scoreMessage">Great job!</h3>
-                        
-                        <div class="results-details">
-                            <div class="result-item">
-                                <span class="result-label">Correct Answers:</span>
-                                <span class="result-value" id="correctCount">0</span>
-                            </div>
-                            <div class="result-item">
-                                <span class="result-label">Total Questions:</span>
-                                <span class="result-value" id="totalCount">10</span>
-                            </div>
-                            <div class="result-item">
-                                <span class="result-label">Accuracy:</span>
-                                <span class="result-value" id="accuracyPercentage">0%</span>
-                            </div>
-                            <div class="result-item">
-                                <span class="result-label">Domain:</span>
-                                <span class="result-value" id="resultDomain">-</span>
-                            </div>
-                        </div>
-                        
-                        <button class="restart-btn" onclick="restartQuiz()">
-                            <i class="fas fa-redo"></i>
-                            Generate New Questions
-                        </button>
-                    </div>
+                <div class="results-actions">
+                    <button class="btn btn-primary" id="retakeBtn">
+                        <i class="fas fa-redo"></i>
+                        Try Another Quiz
+                    </button>
+                    <button class="btn btn-secondary" id="reviewBtn">
+                        <i class="fas fa-eye"></i>
+                        Review Answers
+                    </button>
+                </div>
+            </div>
+        </div>
 
-                    <!-- Quiz Controls -->
-                    <div class="quiz-controls" id="quizControls">
-                        <button class="btn-nav btn-prev" id="prevBtn" onclick="previousQuestion()" disabled>
-                            <i class="fas fa-chevron-left"></i>
-                            Previous
-                        </button>
-                        
-                        <div id="questionInfo">
-                            Question <span id="currentQuestionNum">1</span> of <span id="totalQuestions">10</span>
-                        </div>
-                        
-                        <button class="btn-nav btn-next" id="nextBtn" onclick="nextQuestion()" disabled>
-                            Next
-                            <i class="fas fa-chevron-right"></i>
-                        </button>
-                        
-                        <button class="btn-nav btn-submit" id="submitBtn" onclick="submitQuiz()" style="display: none;" disabled>
-                            Submit Quiz
-                            <i class="fas fa-check"></i>
-                        </button>
+        <!-- Help Section -->
+        <div class="help-section">
+            <div class="help-card">
+                <div class="help-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="help-content">
+                    <h3>How it works</h3>
+                    <ul>
+                        <li>Select your preferred technical domain</li>
+                        <li>AI generates 10 unique multiple-choice questions</li>
+                        <li>Answer questions one by one at your own pace</li>
+                        <li>Get instant feedback with detailed explanations</li>
+                        <li>Track your progress and improve over time</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<style>
+    .quiz-container {
+        background: white;
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+        margin-bottom: var(--spacing-2xl);
+    }
+
+    .quiz-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, #8b5cf6 100%);
+        color: white;
+        padding: var(--spacing-xl);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .quiz-header h2 {
+        margin: 0;
+        font-size: var(--font-size-2xl);
+    }
+
+    .quiz-progress {
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-bold);
+    }
+
+    .quiz-slide {
+        display: none;
+        padding: var(--spacing-xl);
+        min-height: 400px;
+    }
+
+    .quiz-slide.active {
+        display: block;
+    }
+
+    .question-content {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .question-text {
+        font-size: var(--font-size-xl);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-lg);
+        line-height: 1.6;
+    }
+
+    .options-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .option-item {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .option-item input[type="radio"] {
+        display: none;
+    }
+
+    .option-label {
+        display: block;
+        padding: var(--spacing-lg);
+        border: 2px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        background: var(--bg-primary);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: var(--font-size-base);
+        font-weight: var(--font-weight-medium);
+    }
+
+    .option-label:hover {
+        border-color: var(--primary-color);
+        background: rgba(79, 70, 229, 0.05);
+    }
+
+    .option-item input[type="radio"]:checked + .option-label {
+        border-color: var(--primary-color);
+        background: rgba(79, 70, 229, 0.1);
+        color: var(--primary-color);
+        font-weight: var(--font-weight-bold);
+    }
+
+    .quiz-controls {
+        padding: var(--spacing-xl);
+        background: var(--bg-secondary);
+        display: flex;
+        justify-content: space-between;
+        gap: var(--spacing-md);
+    }
+
+    .btn-nav {
+        padding: var(--spacing-md) var(--spacing-xl);
+        font-weight: var(--font-weight-semibold);
+        border-radius: var(--radius-md);
+        transition: var(--transition-base);
+    }
+
+    .results-container {
+        background: white;
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-lg);
+        border: 1px solid var(--border-color);
+        text-align: center;
+        padding: var(--spacing-2xl);
+    }
+
+    .score-circle {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--success-color) 0%, #10b981 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto var(--spacing-xl);
+        color: white;
+        font-size: var(--font-size-3xl);
+        font-weight: var(--font-weight-bold);
+    }
+
+    .results-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: center;
+        margin-top: var(--spacing-xl);
+        flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+        .quiz-header {
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            text-align: center;
+        }
+
+        .quiz-slide, .results-container {
+            padding: var(--spacing-lg);
+            min-height: 400px;
+        }
+
+        .quiz-controls {
+            padding: var(--spacing-md);
+        }
+
+        .btn-nav {
+            padding: var(--spacing-sm) var(--spacing-md);
+            font-size: var(--font-size-sm);
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            font-size: var(--font-size-2xl);
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let currentQuestionIndex = 0;
+    let questions = [];
+    let userAnswers = [];
+    let currentDomain = '';
+
+    const form = document.getElementById('questionForm');
+    const generateBtn = document.getElementById('generateBtn');
+    const btnText = generateBtn.querySelector('.btn-text');
+    const btnLoader = document.getElementById('btnLoader');
+    const quizSection = document.getElementById('quizSection');
+    const resultsSection = document.getElementById('resultsSection');
+
+    // Form submission
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const domain = document.getElementById('domainSelect').value;
+        if (!domain) return;
+
+        await generateQuestions(domain);
+    });
+
+    async function generateQuestions(domain) {
+        try {
+            // Show loading state
+            generateBtn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'flex';
+
+            const response = await fetch('/ai_questions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ domain: domain })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                questions = data.questions;
+                currentDomain = data.domain;
+                userAnswers = new Array(questions.length).fill(null);
+                currentQuestionIndex = 0;
+                
+                displayQuiz();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to generate questions. Please try again.');
+        } finally {
+            // Hide loading state
+            generateBtn.disabled = false;
+            btnText.style.display = 'flex';
+            btnLoader.style.display = 'none';
+        }
+    }
+
+    function displayQuiz() {
+        document.getElementById('quizTitle').textContent = `${currentDomain} Quiz`;
+        document.getElementById('totalQuestions').textContent = questions.length;
+        
+        const slidesContainer = document.getElementById('quizSlides');
+        slidesContainer.innerHTML = '';
+
+        questions.forEach((question, index) => {
+            const slide = document.createElement('div');
+            slide.className = 'quiz-slide';
+            if (index === 0) slide.classList.add('active');
+
+            slide.innerHTML = `
+                <div class="question-content">
+                    <div class="question-text">${question.question}</div>
+                    <div class="options-list">
+                        ${question.options.map((option, optIndex) => `
+                            <div class="option-item">
+                                <input type="radio" id="q${index}_opt${optIndex}" name="question_${index}" value="${optIndex}">
+                                <label for="q${index}_opt${optIndex}" class="option-label">
+                                    ${String.fromCharCode(65 + optIndex)}. ${option}
+                                </label>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
-            </section>
+            `;
 
-            <!-- Help Section -->
-            <section class="help-section">
-                <div class="help-card">
-                    <div class="help-icon">
-                        <i class="fas fa-lightbulb"></i>
-                    </div>
-                    <div class="help-content">
-                        <h3>How to Use</h3>
-                        <ul>
-                            <li>Select a technical domain from the dropdown</li>
-                            <li>Click "Generate Questions" to create 10 AI-powered questions</li>
-                            <li>Answer each question by selecting your choice</li>
-                            <li>Navigate using Previous/Next buttons</li>
-                            <li>Submit your answers to see your final score</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <script src="/scripts/dashboard.js"></script>
-    <script>
-        // Quiz Management System
-        class AIQuizManager {
-            constructor() {
-                this.questions = [];
-                this.currentQuestionIndex = 0;
-                this.userAnswers = [];
-                this.selectedDomain = '';
-                
-                this.initializeElements();
-                this.setupEventListeners();
-            }
-
-            initializeElements() {
-                this.domainSelect = document.getElementById('domainSelect');
-                this.generateBtn = document.getElementById('generateBtn');
-                this.generatorSection = document.getElementById('generatorSection');
-                this.quizSection = document.getElementById('quizSection');
-                this.questionSlides = document.getElementById('questionSlides');
-                this.resultsContainer = document.getElementById('resultsContainer');
-                this.quizControls = document.getElementById('quizControls');
-                this.progressBar = document.getElementById('progressBar');
-                this.progressText = document.getElementById('progressText');
-                this.prevBtn = document.getElementById('prevBtn');
-                this.nextBtn = document.getElementById('nextBtn');
-                this.submitBtn = document.getElementById('submitBtn');
-            }
-
-            setupEventListeners() {
-                this.domainSelect.addEventListener('change', () => {
-                    this.generateBtn.disabled = !this.domainSelect.value;
-                });
-
-                this.generateBtn.addEventListener('click', () => {
-                    this.generateQuestions();
-                });
-            }
-
-            async generateQuestions() {
-                const domain = this.domainSelect.value;
-                if (!domain) return;
-
-                this.setLoadingState(true);
-
-                try {
-                    const response = await fetch('/ai_questions', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ domain: domain })
-                    });
-
-                    const data = await response.json();
-
-                    if (data.success) {
-                        this.questions = data.questions;
-                        this.selectedDomain = data.domain;
-                        this.startQuiz();
-                        this.showNotification('Questions generated successfully!', 'success');
-                    } else {
-                        this.showNotification(data.message, 'error');
-                    }
-                } catch (error) {
-                    console.error('Error generating questions:', error);
-                    this.showNotification('Failed to generate questions. Please try again.', 'error');
-                } finally {
-                    this.setLoadingState(false);
-                }
-            }
-
-            startQuiz() {
-                this.currentQuestionIndex = 0;
-                this.userAnswers = new Array(this.questions.length).fill(null);
-                
-                // Hide generator, show quiz
-                this.generatorSection.style.display = 'none';
-                this.quizSection.style.display = 'block';
-                this.resultsContainer.classList.remove('active');
-                this.quizControls.style.display = 'flex';
-
-                // Update quiz header
-                document.getElementById('quizTitle').textContent = `${this.selectedDomain} Interview Quiz`;
-                document.getElementById('totalQuestions').textContent = this.questions.length;
-
-                this.renderQuestions();
-                this.showQuestion(0);
-                this.updateProgress();
-            }
-
-            renderQuestions() {
-                this.questionSlides.innerHTML = '';
-
-                this.questions.forEach((question, index) => {
-                    const slideDiv = document.createElement('div');
-                    slideDiv.className = 'question-slide';
-                    slideDiv.id = `question-${index}`;
-
-                    const optionsHTML = question.options.map((option, optionIndex) => `
-                        <div class="option-item" onclick="selectOption(${index}, ${optionIndex})">
-                            <div class="option-letter">${String.fromCharCode(65 + optionIndex)}</div>
-                            <div class="option-text">${option}</div>
-                        </div>
-                    `).join('');
-
-                    slideDiv.innerHTML = `
-                        <div class="question-header">
-                            <div class="question-number">Question ${index + 1}</div>
-                        </div>
-                        <div class="question-text">${question.question}</div>
-                        <div class="options-container" data-question="${index}">
-                            ${optionsHTML}
-                        </div>
-                    `;
-
-                    this.questionSlides.appendChild(slideDiv);
-                });
-            }
-
-            showQuestion(index) {
-                // Hide all slides
-                document.querySelectorAll('.question-slide').forEach(slide => {
-                    slide.classList.remove('active');
-                });
-
-                // Show current slide
-                const currentSlide = document.getElementById(`question-${index}`);
-                if (currentSlide) {
-                    currentSlide.classList.add('active');
-                }
-
-                // Update navigation
-                this.updateNavigation();
-                this.updateProgress();
-
-                // Restore user's previous answer if any
-                if (this.userAnswers[index] !== null) {
-                    const optionElements = document.querySelectorAll(`[data-question="${index}"] .option-item`);
-                    optionElements[this.userAnswers[index]].classList.add('selected');
-                }
-            }
-
-            updateNavigation() {
-                const isFirst = this.currentQuestionIndex === 0;
-                const isLast = this.currentQuestionIndex === this.questions.length - 1;
-                const hasAnswer = this.userAnswers[this.currentQuestionIndex] !== null;
-
-                this.prevBtn.disabled = isFirst;
-                
-                if (isLast) {
-                    this.nextBtn.style.display = 'none';
-                    this.submitBtn.style.display = 'inline-flex';
-                    this.submitBtn.disabled = !hasAnswer;
-                } else {
-                    this.nextBtn.style.display = 'inline-flex';
-                    this.submitBtn.style.display = 'none';
-                    this.nextBtn.disabled = !hasAnswer;
-                }
-
-                document.getElementById('currentQuestionNum').textContent = this.currentQuestionIndex + 1;
-            }
-
-            updateProgress() {
-                const progress = ((this.currentQuestionIndex + 1) / this.questions.length) * 100;
-                this.progressBar.style.width = `${progress}%`;
-                this.progressText.textContent = `Question ${this.currentQuestionIndex + 1} of ${this.questions.length}`;
-            }
-
-            selectOption(questionIndex, optionIndex) {
-                // Clear previous selection
-                const optionElements = document.querySelectorAll(`[data-question="${questionIndex}"] .option-item`);
-                optionElements.forEach(el => el.classList.remove('selected'));
-
-                // Select new option
-                optionElements[optionIndex].classList.add('selected');
-                this.userAnswers[questionIndex] = optionIndex;
-
-                // Update navigation
-                this.updateNavigation();
-            }
-
-            nextQuestion() {
-                if (this.currentQuestionIndex < this.questions.length - 1) {
-                    this.currentQuestionIndex++;
-                    this.showQuestion(this.currentQuestionIndex);
-                }
-            }
-
-            previousQuestion() {
-                if (this.currentQuestionIndex > 0) {
-                    this.currentQuestionIndex--;
-                    this.showQuestion(this.currentQuestionIndex);
-                }
-            }
-
-            submitQuiz() {
-                const correctAnswers = this.userAnswers.filter((answer, index) => 
-                    answer === this.questions[index].correct
-                ).length;
-
-                const totalQuestions = this.questions.length;
-                const percentage = Math.round((correctAnswers / totalQuestions) * 100);
-
-                this.showResults(correctAnswers, totalQuestions, percentage);
-            }
-
-            showResults(correct, total, percentage) {
-                // Hide quiz controls and show results
-                this.quizControls.style.display = 'none';
-                this.resultsContainer.classList.add('active');
-
-                // Update score display
-                document.getElementById('scorePercentage').textContent = `${percentage}%`;
-                document.getElementById('correctCount').textContent = `${correct} / ${total}`;
-                document.getElementById('totalCount').textContent = total;
-                document.getElementById('accuracyPercentage').textContent = `${percentage}%`;
-                document.getElementById('resultDomain').textContent = this.selectedDomain;
-
-                // Set score circle color and message
-                const scoreCircle = document.getElementById('scoreCircle');
-                const scoreMessage = document.getElementById('scoreMessage');
-
-                scoreCircle.className = 'score-circle';
-                if (percentage >= 80) {
-                    scoreCircle.classList.add('score-excellent');
-                    scoreMessage.textContent = 'Excellent! Outstanding performance!';
-                } else if (percentage >= 60) {
-                    scoreCircle.classList.add('score-good');
-                    scoreMessage.textContent = 'Good job! Well done!';
-                } else if (percentage >= 40) {
-                    scoreCircle.classList.add('score-average');
-                    scoreMessage.textContent = 'Not bad! Keep practicing!';
-                } else {
-                    scoreCircle.classList.add('score-poor');
-                    scoreMessage.textContent = 'Keep studying! You can do better!';
-                }
-
-                // Scroll to results
-                this.resultsContainer.scrollIntoView({ behavior: 'smooth' });
-            }
-
-            setLoadingState(loading) {
-                const btnText = this.generateBtn.querySelector('.btn-text');
-                const btnLoader = this.generateBtn.querySelector('.btn-loader');
-
-                if (loading) {
-                    this.generateBtn.disabled = true;
-                    btnText.style.display = 'none';
-                    btnLoader.style.display = 'inline-block';
-                } else {
-                    this.generateBtn.disabled = !this.domainSelect.value;
-                    btnText.style.display = 'inline';
-                    btnLoader.style.display = 'none';
-                }
-            }
-
-            showNotification(message, type = 'info') {
-                const notification = document.createElement('div');
-                notification.className = `notification notification-${type}`;
-                
-                const icons = {
-                    success: 'fas fa-check-circle',
-                    error: 'fas fa-exclamation-circle',
-                    info: 'fas fa-info-circle'
-                };
-                
-                const colors = {
-                    success: { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a' },
-                    error: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
-                    info: { bg: '#f0f9ff', border: '#bae6fd', text: '#0284c7' }
-                };
-                
-                const color = colors[type] || colors.info;
-                
-                notification.innerHTML = `
-                    <div style="
-                        position: fixed;
-                        top: 20px;
-                        right: 20px;
-                        background: ${color.bg};
-                        color: ${color.text};
-                        border: 1px solid ${color.border};
-                        padding: 16px 20px;
-                        border-radius: 8px;
-                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-                        z-index: 1000;
-                        max-width: 400px;
-                        display: flex;
-                        align-items: center;
-                        gap: 12px;
-                        font-family: 'Inter', sans-serif;
-                        font-size: 14px;
-                    ">
-                        <i class="${icons[type]}"></i>
-                        <span>${message}</span>
-                        <button onclick="this.parentElement.parentElement.remove()" style="
-                            background: none;
-                            border: none;
-                            color: ${color.text};
-                            font-size: 16px;
-                            cursor: pointer;
-                            padding: 0;
-                            margin-left: auto;
-                            opacity: 0.7;
-                        ">×</button>
-                    </div>
-                `;
-                
-                document.body.appendChild(notification);
-                
-                setTimeout(() => {
-                    if (notification && notification.parentNode) {
-                        notification.remove();
-                    }
-                }, 5000);
-            }
-        }
-
-        // Global quiz manager instance
-        let quizManager;
-
-        // Global functions for onclick handlers
-        function selectOption(questionIndex, optionIndex) {
-            quizManager.selectOption(questionIndex, optionIndex);
-        }
-
-        function nextQuestion() {
-            quizManager.nextQuestion();
-        }
-
-        function previousQuestion() {
-            quizManager.previousQuestion();
-        }
-
-        function submitQuiz() {
-            quizManager.submitQuiz();
-        }
-
-        function restartQuiz() {
-            quizManager.generatorSection.style.display = 'block';
-            quizManager.quizSection.style.display = 'none';
-            quizManager.domainSelect.value = '';
-            quizManager.generateBtn.disabled = true;
-        }
-
-        // Initialize when DOM is loaded
-        document.addEventListener('DOMContentLoaded', () => {
-            quizManager = new AIQuizManager();
+            slidesContainer.appendChild(slide);
         });
-    </script>
-</body>
-</html>
+
+        // Setup event listeners for radio buttons
+        setupQuestionListeners();
+        
+        quizSection.style.display = 'block';
+        updateNavigation();
+    }
+
+    function setupQuestionListeners() {
+        const radioButtons = document.querySelectorAll('input[type="radio"]');
+        radioButtons.forEach(radio => {
+            radio.addEventListener('change', function() {
+                const questionIndex = parseInt(this.name.split('_')[1]);
+                userAnswers[questionIndex] = parseInt(this.value);
+                updateNavigation();
+            });
+        });
+    }
+
+    function showQuestion(index) {
+        const slides = document.querySelectorAll('.quiz-slide');
+        slides.forEach(slide => slide.classList.remove('active'));
+        slides[index].classList.add('active');
+        
+        document.getElementById('currentQuestion').textContent = index + 1;
+        updateNavigation();
+    }
+
+    function updateNavigation() {
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+
+        prevBtn.style.display = currentQuestionIndex > 0 ? 'block' : 'none';
+        
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'block';
+        } else {
+            nextBtn.style.display = 'block';
+            submitBtn.style.display = 'none';
+        }
+    }
+
+    // Navigation event listeners
+    document.getElementById('prevBtn').addEventListener('click', function() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            showQuestion(currentQuestionIndex);
+        }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', function() {
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            showQuestion(currentQuestionIndex);
+        }
+    });
+
+    document.getElementById('submitBtn').addEventListener('click', function() {
+        showResults();
+    });
+
+    document.getElementById('retakeBtn').addEventListener('click', function() {
+        quizSection.style.display = 'none';
+        resultsSection.style.display = 'none';
+        document.getElementById('domainSelect').value = '';
+    });
+
+    function showResults() {
+        let correctAnswers = 0;
+        
+        questions.forEach((question, index) => {
+            if (userAnswers[index] === question.correct) {
+                correctAnswers++;
+            }
+        });
+
+        const percentage = Math.round((correctAnswers / questions.length) * 100);
+        
+        document.getElementById('scoreText').textContent = `${percentage}%`;
+        document.getElementById('resultsTitle').textContent = `You scored ${correctAnswers}/${questions.length}`;
+        
+        let message = '';
+        if (percentage >= 80) {
+            message = 'Excellent work! You have a strong understanding of this topic.';
+        } else if (percentage >= 60) {
+            message = 'Good job! Keep practicing to improve your knowledge.';
+        } else {
+            message = 'Keep learning! Review the topics and try again.';
+        }
+        
+        document.getElementById('resultsMessage').textContent = message;
+        
+        quizSection.style.display = 'none';
+        resultsSection.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

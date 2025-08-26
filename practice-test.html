@@ -1,128 +1,96 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Practice Test - AI Interview Assistant</title>
-    <link rel="stylesheet" href="/styles/main.css">
-    <link rel="stylesheet" href="/styles/practice.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body>
-    <div class="practice-container">
-        <!-- Header -->
-        <header class="practice-header">
-            <div class="header-content">
-                <div class="logo-container">
-                    <h1 class="brand-name" data-text="AI Interview Assistant">AI Interview Assistant</h1>
-                </div>
-                
-                <div class="test-progress">
-                    <span id="questionCounter">Question 1 of 10</span>
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progressFill"></div>
-                    </div>
-                </div>
-            </div>
-        </header>
+{% block title %}Practice Test - AI Interview Assistant{% endblock %}
 
-        <!-- Main Content -->
-        <main class="practice-main">
-            <!-- Loading State -->
-            <div id="loadingState" class="loading-state">
-                <div class="spinner"></div>
-                <p>Loading questions...</p>
-            </div>
+{% block extra_css %}
+<link rel="stylesheet" href="/styles/practice.css">
+{% endblock %}
 
-            <!-- Test Container -->
-            <div id="testContainer" class="test-container" style="display: none;">
-                <div class="question-card">
-                    <div class="question-header">
-                        <h3 id="domainTitle">Practice Test</h3>
-                        <span id="questionNumber">Question 1</span>
-                    </div>
-                    
-                    <div class="question-content">
-                        <p id="questionText">Loading question...</p>
-                        
-                        <div class="options-container" id="optionsContainer">
-                            <!-- Options will be populated by JavaScript -->
-                        </div>
-                    </div>
-                    
-                    <div class="question-actions">
-                        <button class="btn btn-secondary" id="prevBtn" disabled>
-                            <i class="fas fa-arrow-left"></i>
-                            Previous
-                        </button>
-                        <button class="btn btn-primary" id="nextBtn" disabled>
-                            Next
-                            <i class="fas fa-arrow-right"></i>
-                        </button>
-                        <button class="btn btn-success" id="submitBtn" style="display: none;">
-                            <i class="fas fa-check"></i>
-                            Submit Test
-                        </button>
-                    </div>
-                </div>
+{% block content %}
+<div class="practice-test-container">
+    <!-- Test Header -->
+    <div class="test-header">
+        <div class="test-info">
+            <h1 class="test-title" id="testTitle">Loading...</h1>
+            <p class="test-description">Answer all questions to complete the practice test.</p>
+        </div>
+        <div class="test-progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
             </div>
-
-            <!-- Results Container -->
-            <div id="resultsContainer" class="results-container" style="display: none;">
-                <div class="results-card">
-                    <div class="results-header">
-                        <div class="results-icon" id="resultsIcon">
-                            <i class="fas fa-trophy"></i>
-                        </div>
-                        <h3 id="resultsTitle">Test Completed!</h3>
-                        <p id="resultsSubtitle">Here are your results</p>
-                    </div>
-                    
-                    <div class="results-stats">
-                        <div class="stat-item">
-                            <div class="stat-circle" id="scoreCircle">
-                                <span id="scorePercentage">0%</span>
-                            </div>
-                            <p>Overall Score</p>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-number" id="correctAnswers">0</div>
-                            <p>Correct Answers</p>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-number" id="totalQuestions">10</div>
-                            <p>Total Questions</p>
-                        </div>
-                    </div>
-                    
-                    <div class="results-actions">
-                        <button class="btn btn-primary" id="retakeBtn">
-                            <i class="fas fa-redo"></i>
-                            Take Again
-                        </button>
-                        <a href="/practice" class="btn btn-secondary">
-                            <i class="fas fa-list"></i>
-                            Choose Another Domain
-                        </a>
-                        <a href="/dashboard" class="btn btn-outline">
-                            <i class="fas fa-home"></i>
-                            Back to Dashboard
-                        </a>
-                    </div>
-                </div>
+            <div class="progress-text">
+                <span id="currentQ">0</span> of <span id="totalQ">0</span> questions
             </div>
-        </main>
+        </div>
     </div>
 
-    <script>
-        // Get domain from URL
-        const domain = window.location.pathname.split('/').pop();
-    </script>
-    <script src="/scripts/navbar.js"></script>
-    <script src="/scripts/practice-test.js"></script>
-</body>
-</html>
+    <!-- Loading State -->
+    <div id="loadingState" class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading practice questions...</p>
+    </div>
+
+    <!-- Questions Container -->
+    <div id="questionsContainer" class="questions-container" style="display: none;">
+        <div class="questions-list" id="questionsList">
+            <!-- Questions will be populated by JavaScript -->
+        </div>
+
+        <div class="test-actions">
+            <button class="btn btn-secondary" id="backBtn">
+                <i class="fas fa-arrow-left"></i>
+                Back to Practice
+            </button>
+            <button class="btn btn-primary" id="submitBtn" disabled>
+                <i class="fas fa-check"></i>
+                Submit Test
+            </button>
+        </div>
+    </div>
+
+    <!-- Results Container -->
+    <div id="resultsContainer" class="results-container" style="display: none;">
+        <div class="results-header">
+            <div class="score-display">
+                <div class="score-circle">
+                    <span class="score-number" id="scoreNumber">0%</span>
+                </div>
+                <h2 class="results-title" id="resultsTitle">Test Results</h2>
+                <p class="results-message" id="resultsMessage">Great job!</p>
+            </div>
+        </div>
+
+        <div class="results-breakdown">
+            <div class="breakdown-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="correctCount">0</div>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="incorrectCount">0</div>
+                    <div class="stat-label">Incorrect</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCount">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-actions">
+            <button class="btn btn-secondary" id="retryBtn">
+                <i class="fas fa-redo"></i>
+                Try Again
+            </button>
+            <button class="btn btn-primary" id="newTestBtn">
+                <i class="fas fa-plus"></i>
+                New Practice Test
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/scripts/practice-test.js"></script>
+{% endblock %}

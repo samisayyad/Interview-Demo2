@@ -1,177 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up - Interview Assistant</title>
-    <link rel="stylesheet" href="styles/main.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body>
-    <div class="auth-container">
-        <div class="auth-sidebar">
-            <div class="sidebar-content">
-                <div class="logo-container">
-                    <h2 class="brand-name" data-text="Interview Assistant">Interview Assistant</h2>
-                </div>
-                <div class="sidebar-info">
-                    <h3>Join the community</h3>
-                    <p>Master your interview skills with personalized guidance and practice.</p>
 
-                    <div class="feature-highlights">
-                        <div class="highlight-item">
-                            <span class="highlight-icon">•</span>
-                            <span>Targeted Practice</span>
-                        </div>
-                        <div class="highlight-item">
-                            <span class="highlight-icon">•</span>
-                            <span>Track Progress</span>
-                        </div>
-                        <div class="highlight-item">
-                            <span class="highlight-icon">•</span>
-                            <span>Build Confidence</span>
-                        </div>
+{% extends "base.html" %}
+
+{% block title %}Sign Up - AI Interview Assistant{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-sidebar">
+        <div class="sidebar-content">
+            <div class="sidebar-info">
+                <h3>Join thousands of developers!</h3>
+                <p>Create your account and start your journey to interview success with our AI-powered platform.</p>
+                
+                <div class="welcome-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">10K+</div>
+                        <div class="stat-label">Questions Generated</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">95%</div>
+                        <div class="stat-label">Success Rate</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">1000+</div>
+                        <div class="stat-label">Happy Users</div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <div class="auth-form-container">
-            <div class="auth-form">
-                <div class="form-header">
-                    <h1>Create Account</h1>
-                    <p>Start your journey to interview success</p>
-                </div>
-
-                <form id="signupForm" class="form" novalidate>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="firstName" class="form-label">First Name</label>
-                            <div class="input-wrapper">
-                                <i class="fas fa-user input-icon"></i>
-                                <input 
-                                    type="text" 
-                                    id="firstName" 
-                                    name="firstName" 
-                                    class="form-input" 
-                                    placeholder="First name"
-                                    required
-                                >
-                            </div>
-                            <span class="error-message" id="firstNameError"></span>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="lastName" class="form-label">Last Name</label>
-                            <div class="input-wrapper">
-                                <i class="fas fa-user input-icon"></i>
-                                <input 
-                                    type="text" 
-                                    id="lastName" 
-                                    name="lastName" 
-                                    class="form-input" 
-                                    placeholder="Last name"
-                                    required
-                                >
-                            </div>
-                            <span class="error-message" id="lastNameError"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="email" class="form-label">Email Address</label>
-                        <div class="input-wrapper">
-                            <i class="fas fa-envelope input-icon"></i>
-                            <input 
-                                type="email" 
-                                id="email" 
-                                name="email" 
-                                class="form-input" 
-                                placeholder="Enter your email"
-                                required
-                            >
-                        </div>
-                        <span class="error-message" id="emailError"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password" class="form-label">Password</label>
-                        <div class="input-wrapper">
-                            <i class="fas fa-lock input-icon"></i>
-                            <input 
-                                type="password" 
-                                id="password" 
-                                name="password" 
-                                class="form-input" 
-                                placeholder="Create a strong password"
-                                required
-                            >
-                            <button type="button" class="password-toggle" id="passwordToggle">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
-                        <div class="password-strength" id="passwordStrength">
-                            <div class="strength-bar">
-                                <div class="strength-fill"></div>
-                            </div>
-                            <span class="strength-text">Password strength</span>
-                        </div>
-                        <span class="error-message" id="passwordError"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="confirmPassword" class="form-label">Confirm Password</label>
-                        <div class="input-wrapper">
-                            <i class="fas fa-lock input-icon"></i>
-                            <input 
-                                type="password" 
-                                id="confirmPassword" 
-                                name="confirmPassword" 
-                                class="form-input" 
-                                placeholder="Confirm your password"
-                                required
-                            >
-                            <button type="button" class="password-toggle" id="confirmPasswordToggle">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
-                        <span class="error-message" id="confirmPasswordError"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-full" id="signupBtn">
-                        <span class="btn-text">Create Account</span>
-                        <div class="btn-loader" style="display: none;">
-                            <div class="spinner"></div>
-                        </div>
-                    </button>
-
-                    <div class="form-divider">
-                        <span>or</span>
-                    </div>
-
-                    <button type="button" class="btn btn-social">
-                        <i class="fab fa-google"></i>
-                        Sign up with Google
-                    </button>
-
-                    <p class="form-footer">
-                        Already have an account? 
-                        <a href="/login" class="auth-link">Sign in</a>
-                    </p>
-                </form>
             </div>
         </div>
     </div>
 
-    <script src="scripts/backend-auth.js"></script>
-    <script>
-        // Initialize signup form
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeBackendAuth('signup');
-        });
-    </script>
-</body>
-</html>
+    <div class="auth-form-container">
+        <div class="auth-form">
+            <div class="form-header">
+                <h1>Create Account</h1>
+                <p>Sign up to get started with your interview preparation</p>
+            </div>
+
+            <form class="form" id="signupForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName" class="form-label">First Name</label>
+                        <div class="input-wrapper">
+                            <i class="input-icon fas fa-user"></i>
+                            <input type="text" id="firstName" name="firstName" class="form-input" placeholder="First name" required>
+                        </div>
+                        <div class="error-message" id="firstNameError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName" class="form-label">Last Name</label>
+                        <div class="input-wrapper">
+                            <i class="input-icon fas fa-user"></i>
+                            <input type="text" id="lastName" name="lastName" class="form-input" placeholder="Last name" required>
+                        </div>
+                        <div class="error-message" id="lastNameError"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon fas fa-envelope"></i>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="Enter your email" required>
+                    </div>
+                    <div class="error-message" id="emailError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon fas fa-lock"></i>
+                        <input type="password" id="password" name="password" class="form-input" placeholder="Create a password" required>
+                        <button type="button" class="password-toggle" id="passwordToggle">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="error-message" id="passwordError"></div>
+                    
+                    <div class="password-strength" id="passwordStrength">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <div class="strength-text" id="strengthText">Password strength</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full" id="signupBtn">
+                    <span class="btn-text">Create Account</span>
+                    <div class="btn-loader" id="signupLoader">
+                        <div class="spinner"></div>
+                    </div>
+                </button>
+
+                <div class="form-footer">
+                    <p>Already have an account? <a href="/login" class="auth-link">Sign in here</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/scripts/backend-auth.js"></script>
+{% endblock %}
