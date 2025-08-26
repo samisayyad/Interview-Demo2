@@ -428,7 +428,7 @@ def generate_ai_questions():
         prompt = f"Generate 10 technical interview questions on {domain} for computer science students. Make them practical and varying in difficulty from basic to advanced. Return only the questions, numbered 1-10."
         
         response = client.chat.completions.create(
-            model="gpt-4",
+            model="gpt-3.5-turbo",
             messages=[
                 {
                     "role": "system", 
